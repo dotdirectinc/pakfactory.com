@@ -38,6 +38,7 @@ jobs:
             # and the F_WWW / "addp www" lines below.
             # www: 'apps/www/**'
             studio: 'apps/studio/**'
+            workspace: 'apps/workspace/**'
             ui: 'packages/ui/**'
             sanity: 'packages/sanity/**'
             seo: 'packages/seo/**'
@@ -55,6 +56,7 @@ jobs:
           F_BLOG: ${{ steps.filter.outputs.blog }}
           # F_WWW: ${{ steps.filter.outputs.www }}   # www check skipped for now
           F_STUDIO: ${{ steps.filter.outputs.studio }}
+          F_WORKSPACE: ${{ steps.filter.outputs.workspace }}
           F_UI: ${{ steps.filter.outputs.ui }}
           F_SANITY: ${{ steps.filter.outputs.sanity }}
           F_SEO: ${{ steps.filter.outputs.seo }}
@@ -69,6 +71,7 @@ jobs:
             addp blog ./apps/blog
             # addp www ./apps/www   # www check skipped for now
             addp studio ./apps/studio
+            addp workspace ./apps/workspace
             addp ui ./packages/ui
             addp sanity ./packages/sanity
             addp seo ./packages/seo
@@ -77,6 +80,7 @@ jobs:
             [ "$F_BLOG" = "true" ]      && addp blog ./apps/blog || true
             # [ "$F_WWW" = "true" ]     && addp www ./apps/www || true   # www check skipped for now
             [ "$F_STUDIO" = "true" ]    && addp studio ./apps/studio || true
+            [ "$F_WORKSPACE" = "true" ] && addp workspace ./apps/workspace || true
             [ "$F_UI" = "true" ]        && addp ui ./packages/ui || true
             [ "$F_SANITY" = "true" ]    && addp sanity ./packages/sanity || true
             [ "$F_SEO" = "true" ]       && addp seo ./packages/seo || true
@@ -113,6 +117,10 @@ jobs:
       # Sanity env vars are provided as GitHub secrets.
       - name: Typecheck (${{ matrix.project.name }})
         run: pnpm exec turbo run typecheck --filter=${{ matrix.project.filter }}
+      # The workspace needs no Sanity secrets, so CI builds it too (PLAT-120 AC).
+      - name: Build (workspace)
+        if: matrix.project.name == 'workspace'
+        run: pnpm exec turbo run build --filter=@pakfactory/workspace
       # Desk structure resolves at runtime, so `sanity build` can't catch a pane
       # that references a deleted/renamed type (PROD-2284). Static-check it here.
       - name: Structure type check (studio)
