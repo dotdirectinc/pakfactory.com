@@ -1,22 +1,21 @@
 "use server";
 
 import { redirect } from "next/navigation";
-import { createClient } from "@pakfactory/supabase/server";
-import { mapAuthError } from "./errors";
-import { ensureCustomer } from "./ensure-customer";
 import { safeNext } from "@pakfactory/supabase/session";
+import { customerApi, type CognitoTokens } from "@/lib/customer-api/client";
+import { clearSession, readSession, saveTokens } from "@/lib/customer-api/session";
+import { messageFor } from "./platform-messages";
 
 /**
- * Auth server actions (PROD-1426).
+ * Auth server actions on the platform Customer API (`/api/v1/customer/auth/*`, PLAT-133).
  *
- * Server Actions rather than client-side calls: they run where cookies can be
- * written, so the session is established in the same request that verifies the
- * credential. A browser-side sign-in would set the session client-side and leave
- * the server render of the next page unaware of it until a refresh.
+ * `workspace` branch only: this replaces the Supabase implementation so the existing
+ * forms (sign-up, verify, resend, login, forgot/reset password) talk to Business
+ * Services and Cognito instead. Names and `ActionState` are unchanged, so no form
+ * changed. Tokens live in HttpOnly cookies (`lib/customer-api/session.ts`).
  *
- * Every action returns `{ error }` instead of throwing. A thrown error in a
- * Server Action reaches the client as a generic digest with the message stripped
- * in production — the buyer would see "an error occurred" for a simple typo.
+ * Every action returns `{ error }` instead of throwing, for the same reason as before:
+ * a thrown Server Action error reaches the buyer as a bare digest.
  */
 export interface ActionState {
   error?: string;
@@ -24,210 +23,129 @@ export interface ActionState {
   email?: string;
 }
 
+type SignedIn = { status: "signed_in"; tokens: CognitoTokens };
+
 const emailOf = (form: FormData) => String(form.get("email") ?? "").trim().toLowerCase();
+const secret = (form: FormData, name: string) => String(form.get(name) ?? "");
+const codeOf = (form: FormData) => String(form.get("token") ?? "").replace(/\s/g, "");
+const verifyUrl = (email: string) => `/verify?email=${encodeURIComponent(email)}`;
 
 export async function signUp(_prev: ActionState, form: FormData): Promise<ActionState> {
   const email = emailOf(form);
-  const password = String(form.get("password") ?? "");
-
+  const password = secret(form, "password");
   if (!email || !password) return { error: "Enter your email and a password.", email };
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({ email, password });
-
-  if (error) {
-    const mapped = mapAuthError(error);
-    // An existing address must NOT be distinguishable from a new one — the reply
-    // would confirm who has an account, and the email IS the username here. Send
-    // both cases to the same screen; a real owner gets a code, anyone probing
-    // learns nothing.
-    if (mapped.kind === "already_registered") redirect(`/verify?email=${encodeURIComponent(email)}`);
-    return { error: mapped.message, email };
+  try {
+    // 202 for a new address and for an unconfirmed one alike, so this cannot probe accounts.
+    await customerApi("POST", "/customer/auth/sign-up", { body: { email, password } });
+  } catch (error) {
+    return { error: messageFor(error).message, email };
   }
-
-  redirect(`/verify?email=${encodeURIComponent(email)}`);
+  redirect(verifyUrl(email));
 }
 
+/** The 6-digit code. Confirming creates the PakFactory user and usually signs the buyer in. */
 export async function verifyEmail(_prev: ActionState, form: FormData): Promise<ActionState> {
   const email = emailOf(form);
-  const token = String(form.get("token") ?? "").replace(/\s/g, "");
+  const code = codeOf(form);
+  if (!code) return { error: "Enter the code from your email.", email };
 
-  if (!token) return { error: "Enter the code from your email.", email };
-
-  const supabase = await createClient();
-  const { error } = await supabase.auth.verifyOtp({ email, token, type: "signup" });
-
-  if (error) return { error: mapAuthError(error).message, email };
-
-  // verifyOtp establishes the session, so the buyer lands signed in.
-  await ensureCustomer(supabase, "verifyEmail");
-  await claimGuestRequests(supabase);
-  redirect("/account");
-}
-
-/**
- * Attach any RFQs this buyer submitted as a guest to their new account.
- *
- * A guest submits with `customer_id = null` — submission has no sign-in gate
- * (ADR-0012 D1) — and their confirmation receipt invites them to register with
- * the same address. Without this they register and see an empty Requests page,
- * which makes that invitation a lie.
- *
- * 🔴 The RPC takes NO ARGUMENTS on purpose. It reads the address from
- * `auth.users` for `auth.uid()`, so this side cannot name an address even by
- * mistake. That matters because the receipt's link is
- * `/sign-up?email=<address>` — a URL anyone can type, prefilling a field the
- * buyer may edit. If the claim keyed off that parameter it would be an RFQ-takeover
- * vector; keying it off the verified session means an attacker would need the
- * victim's inbox, at which point they already have the receipt.
- *
- * Failure is logged and swallowed. The buyer IS verified and signed in at this
- * point; blocking that on a claim would trade a working account for a missing
- * link.
- *
- * ⚠️ Nothing re-runs this. It is called here and nowhere else, so a swallowed
- * failure leaves the RFQ unclaimed until someone repairs it by hand — signing
- * in again does NOT retry. Worth wiring to sign-in before this carries real
- * volume.
- */
-async function claimGuestRequests(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-): Promise<void> {
-  const { error } = await supabase.rpc("claim_rfqs_for_current_user");
-  if (error) {
-    console.error("[verifyEmail] could not claim guest requests", error.message);
+  let result: SignedIn | { status: "confirmed" };
+  try {
+    result = await customerApi("POST", "/customer/auth/confirm", { body: { email, code } });
+  } catch (error) {
+    return { error: messageFor(error).message, email };
   }
+  if (result.status !== "signed_in") redirect("/login?error=confirmed");
+  await saveTokens(result.tokens);
+  redirect("/account");
 }
 
 export async function resendCode(_prev: ActionState, form: FormData): Promise<ActionState> {
   const email = emailOf(form);
   if (!email) return { error: "Enter your email first." };
-
-  const supabase = await createClient();
-  const { error } = await supabase.auth.resend({ type: "signup", email });
-
-  // Rate limiting is the one failure worth surfacing — it tells the buyer to
-  // wait rather than keep clicking. Everything else stays silent so a resend
-  // cannot be used to test whether an address is registered.
-  if (error) {
-    const mapped = mapAuthError(error);
-    if (mapped.kind === "rate_limited") return { error: mapped.message, email };
+  try {
+    await customerApi("POST", "/customer/auth/resend", { body: { email } });
+  } catch (error) {
+    // Only rate limiting is worth showing; anything else would hint whether the address exists.
+    const { code, message } = messageFor(error);
+    if (code === "rate_limited" || code === "http_403") return { error: message, email };
   }
   return { email };
 }
 
 export async function signIn(_prev: ActionState, form: FormData): Promise<ActionState> {
   const email = emailOf(form);
-  const password = String(form.get("password") ?? "");
-
+  const password = secret(form, "password");
   if (!email || !password) return { error: "Enter your email and password.", email };
 
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signInWithPassword({ email, password });
-
-  if (error) {
-    const mapped = mapAuthError(error);
-    // Unverified accounts get routed to the code screen rather than a dead end:
-    // the password was right, there is simply a step outstanding.
-    if (mapped.kind === "email_not_confirmed") {
-      redirect(`/verify?email=${encodeURIComponent(email)}`);
-    }
-    return { error: mapped.message, email };
+  let tokens: CognitoTokens;
+  try {
+    ({ tokens } = await customerApi<{ tokens: CognitoTokens }>("POST", "/customer/auth/sign-in", {
+      body: { email, password },
+    }));
+  } catch (error) {
+    const { code, message } = messageFor(error);
+    // The password was right; there is a step outstanding.
+    if (code === "email_not_confirmed") redirect(verifyUrl(email));
+    if (code === "password_reset_required") redirect(`/reset-password?email=${encodeURIComponent(email)}`);
+    return { error: message, email };
   }
-
-  // A staff member signing in here for the first time gets their customer row
-  // now (PROD-2512); for everyone else it is an idempotent no-op.
-  await ensureCustomer(supabase, "signIn");
-
-  // Resume wherever the gate interrupted them, not a fixed landing page.
+  await saveTokens(tokens);
   redirect(safeNext(String(form.get("next") ?? "") || undefined));
 }
 
-export async function requestPasswordReset(
-  _prev: ActionState,
-  form: FormData,
-): Promise<ActionState> {
+export async function requestPasswordReset(_prev: ActionState, form: FormData): Promise<ActionState> {
   const email = emailOf(form);
   if (!email) return { error: "Enter your email.", email };
-
-  const supabase = await createClient();
-  const {error} = await supabase.auth.resetPasswordForEmail(email);
-
-  // The BUYER is told the same thing either way — reporting "no account with that
-  // email" would make this form an account-enumeration oracle. But the failure is
-  // logged server-side, because silence in both directions is how a genuinely
-  // broken sender (rate limit hit, SMTP misconfigured, template rejected) becomes
-  // indistinguishable from working. That cost real debugging time on 2026-08-25:
-  // the only way to tell whether an email had gone out was querying
-  // recovery_sent_at through the admin API.
-  if (error) {
-    console.error("[auth] resetPasswordForEmail failed", {
-      code: (error as {code?: string}).code,
-      status: (error as {status?: number}).status,
-      message: error.message,
-    });
+  try {
+    await customerApi("POST", "/customer/auth/password/forgot", { body: { email } });
+  } catch (error) {
+    // Same answer either way, so the form is no account oracle; logged so a broken sender shows.
+    console.error("[auth] password/forgot failed", (error as { code?: string }).code ?? "unknown");
   }
-
   redirect(`/reset-password?email=${encodeURIComponent(email)}`);
 }
 
 export async function resetPassword(_prev: ActionState, form: FormData): Promise<ActionState> {
   const email = emailOf(form);
-  const token = String(form.get("token") ?? "").replace(/\s/g, "");
-  const password = String(form.get("password") ?? "");
+  const code = codeOf(form);
+  const password = secret(form, "password");
+  if (!code || !password) return { error: "Enter the code and a new password.", email };
 
-  if (!token || !password) return { error: "Enter the code and a new password.", email };
-
-  const supabase = await createClient();
-
-  // Two steps, in this order: the code exchanges for a session, and only a
-  // session can change the password. Skipping the verify would mean anyone could
-  // reset any account by naming its address.
-  const verified = await supabase.auth.verifyOtp({ email, token, type: "recovery" });
-  if (verified.error) return { error: mapAuthError(verified.error).message, email };
-
-  const updated = await supabase.auth.updateUser({ password });
-  if (updated.error) return { error: mapAuthError(updated.error).message, email };
-
-  await ensureCustomer(supabase, "resetPassword");
+  let result: SignedIn | { status: "password_reset" };
+  try {
+    result = await customerApi("POST", "/customer/auth/password/reset", { body: { email, code, password } });
+  } catch (error) {
+    return { error: messageFor(error).message, email };
+  }
+  if (result.status !== "signed_in") redirect("/login?error=password_reset");
+  await saveTokens(result.tokens);
   redirect("/account");
 }
 
-/**
- * Send a reset code to the SIGNED-IN buyer and take them to the code screen.
- *
- * The address comes from the session, never from a form field. A hidden input
- * would be tamperable, turning an authenticated page into a way to fire reset
- * emails at arbitrary addresses — our own sender, our own reputation.
- *
- * Note this is reset-by-email, not change-password. A signed-in buyer would
- * normally change their password by supplying the current one, with no email
- * round trip; that belongs with the account portal, which PROD-1426 scopes out.
- * This exposes the existing reset flow so it can be exercised without signing
- * out first.
- */
+/** Reset-by-email for the signed-in buyer. The address comes from the API, never a form field. */
 export async function sendPasswordResetForCurrentUser(): Promise<void> {
-  const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
-
-  if (!user?.email) redirect("/login");
-
-  const { error } = await supabase.auth.resetPasswordForEmail(user.email);
-  if (error) {
-    console.error("[auth] resetPasswordForEmail (signed-in) failed", {
-      code: (error as { code?: string }).code,
-      status: (error as { status?: number }).status,
-      message: error.message,
-    });
-  }
-
-  redirect(`/reset-password?email=${encodeURIComponent(user.email)}`);
+  const session = await readSession();
+  if (!session?.accessToken) redirect("/login");
+  const me = await customerApi<{ user: { email: string | null } | null }>("GET", "/customer/me", {
+    accessToken: session.accessToken,
+  }).catch(() => null);
+  const email = me?.user?.email;
+  if (!email) redirect("/login");
+  const form = new FormData();
+  form.set("email", email);
+  await requestPasswordReset({}, form);
 }
 
 export async function signOut(): Promise<void> {
-  const supabase = await createClient();
-  await supabase.auth.signOut();
+  const session = await readSession();
+  if (session?.refreshToken) {
+    // Revokes the refresh token and every token issued from it. Sign-out never fails for the buyer.
+    await customerApi("POST", "/customer/auth/sign-out", { body: { refreshToken: session.refreshToken } }).catch(
+      () => undefined,
+    );
+  }
+  await clearSession();
   redirect("/login");
 }
