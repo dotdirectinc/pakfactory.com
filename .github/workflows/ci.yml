@@ -12,9 +12,9 @@ name: CI
 
 on:
   pull_request:
-    branches: [staging, main, www-new-release]
+    branches: [staging, main, www-new-release, workspace]
   push:
-    branches: [staging, main, www-new-release]
+    branches: [staging, main, www-new-release, workspace]
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.ref }}
