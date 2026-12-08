@@ -10,6 +10,9 @@ export const metadata: Metadata = {
     robots: robotsDirectiveToMetadata({index: false, follow: false}),
 };
 
+/** Notices that are good news, not faults: shown neutrally rather than in red. */
+const INFO_NOTICES = new Set(['confirmed', 'password_reset']);
+
 /** Messages for the callback handler's `?error=` values (see app/auth/callback). */
 const CALLBACK_ERRORS: Record<string, string> = {
     link_invalid: 'That link was not valid. Sign in below, or request a new code.',
@@ -42,6 +45,7 @@ export default async function LoginPage({
         <LoginPageView
             next={destination}
             notice={error ? CALLBACK_ERRORS[error] : undefined}
+            noticeTone={error && INFO_NOTICES.has(error) ? 'info' : 'error'}
         />
     );
 }
