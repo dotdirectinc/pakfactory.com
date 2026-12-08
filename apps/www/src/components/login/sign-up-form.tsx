@@ -17,6 +17,7 @@ import {
 } from '@/lib/auth/auth-form-schema';
 import {LOGIN_COPY} from '@/lib/copy/login';
 import {signUp} from '@/lib/auth/actions';
+import {GOOGLE_SIGN_IN_ENABLED} from '@/lib/auth/google-enabled';
 import {SIGN_UP_COPY} from '@/lib/copy/sign-up';
 import {WWW_ROUTES} from '@/lib/www-routes';
 
@@ -101,15 +102,19 @@ export function SignUpForm({prefillEmail}: {prefillEmail?: string}) {
                 </p>
             </div>
 
-            <LoginGoogleButton label={LOGIN_COPY.continueWithGoogle} />
+            {GOOGLE_SIGN_IN_ENABLED ? (
+                <>
+                    <LoginGoogleButton label={LOGIN_COPY.continueWithGoogle} />
 
-            <div className="relative flex items-center gap-4">
-                <Separator className="flex-1" />
-                <span className="shrink-0 text-xs text-muted-foreground">
-                    {LOGIN_COPY.or}
-                </span>
-                <Separator className="flex-1" />
-            </div>
+                    <div className="relative flex items-center gap-4">
+                        <Separator className="flex-1" />
+                        <span className="shrink-0 text-xs text-muted-foreground">
+                            {LOGIN_COPY.or}
+                        </span>
+                        <Separator className="flex-1" />
+                    </div>
+                </>
+            ) : null}
 
             <form
                 className="flex flex-col gap-4"

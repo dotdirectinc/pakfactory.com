@@ -17,7 +17,7 @@ name: Branch name
 on:
     pull_request:
         types: [opened, edited, reopened, synchronize]
-        branches: [staging, main, www-new-release]
+        branches: [staging, main, www-new-release, workspace]
     push:
         branches: [staging]
 

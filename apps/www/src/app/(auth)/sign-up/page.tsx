@@ -2,7 +2,7 @@ import {redirect} from 'next/navigation';
 import type {Metadata} from 'next';
 import {z} from 'zod';
 import {SignUpPageView} from '@/components/login/sign-up-page-view';
-import {getUser} from '@pakfactory/supabase/session';
+import {hasLiveSession} from '@/lib/account/platform-me';
 import {robotsDirectiveToMetadata} from '@/lib/seo';
 
 export const metadata: Metadata = {
@@ -29,7 +29,7 @@ export default async function SignUpPage({
 }: {
     searchParams: Promise<{email?: string}>;
 }) {
-    if (await getUser()) {
+    if (await hasLiveSession()) {
         redirect('/account');
     }
 

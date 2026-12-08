@@ -5,10 +5,11 @@
  */
 
 /**
- * Supabase auth cookie (`sb-<ref>-auth-token`, possibly chunked `.0`/`.1`). Shared by
- * the pre-paint script and {@link hasAuthCookie} so the two can't drift.
+ * `workspace` branch: the platform session's readable flag cookie (`pfw_signed_in`, set
+ * beside the HttpOnly Cognito tokens in lib/customer-api/session.ts). Shared by the
+ * pre-paint script and {@link hasAuthCookie} so the two can't drift.
  */
-const AUTH_COOKIE_PATTERN = '(?:^|;\\s*)sb-[^=;]+-auth-token';
+const AUTH_COOKIE_PATTERN = '(?:^|;\\s*)pfw_signed_in=1';
 
 /**
  * Browser-only: does this visitor carry a Supabase auth cookie? Without one they

@@ -3,6 +3,7 @@
 import {LoginForm as SharedLoginForm} from '@pakfactory/auth-ui/login-form';
 import {LoginGoogleButton} from '@/components/login/login-google-button';
 import {signIn} from '@/lib/auth/actions';
+import {GOOGLE_SIGN_IN_ENABLED} from '@/lib/auth/google-enabled';
 import {LOGIN_COPY} from '@/lib/copy/login';
 import {WWW_ROUTES} from '@/lib/www-routes';
 
@@ -31,7 +32,7 @@ export function LoginForm({
                 privacy: LOGIN_COPY.privacyHref,
             }}
             googleSlot={
-                <LoginGoogleButton
+                GOOGLE_SIGN_IN_ENABLED && <LoginGoogleButton
                     label={LOGIN_COPY.continueWithGoogle}
                     next={next}
                 />
