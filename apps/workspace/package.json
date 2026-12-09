@@ -1,0 +1,36 @@
+{
+  "name": "@pakfactory/workspace",
+  "version": "0.0.0",
+  "versionCode": 1,
+  "private": true,
+  "scripts": {
+    "dev": "next dev --port ${PORT:-3005}",
+    "build": "next build",
+    "start": "next start --port ${PORT:-3005}",
+    "lint": "eslint .",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@fontsource-variable/geist": "^5.2.8",
+    "@hookform/resolvers": "^5.9.1",
+    "@pakfactory/ui": "workspace:*",
+    "@pakfactory/utilities": "workspace:*",
+    "lucide-react": "^0.468.0",
+    "next": "^16.4.6",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "react-hook-form": "^7.86.0",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.0.0",
+    "@types/node": "^22.10.5",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "eslint": "^9.17.0",
+    "eslint-config-next": "^16.4.6",
+    "postcss": "^8.5.1",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.3"
+  }
+}
