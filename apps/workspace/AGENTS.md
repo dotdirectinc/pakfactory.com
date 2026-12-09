@@ -1,0 +1,69 @@
+# apps/workspace — PakFactory Customer Workspace
+
+Buyer-facing portal app (`@pakfactory/workspace`) under epic [PLAT-118](https://dotdirect.atlassian.net/browse/PLAT-118). Inherits root [`AGENTS.md`](../../AGENTS.md), [`ENGINEERING.md`](../../ENGINEERING.md), and [`DESIGN.md`](../../DESIGN.md).
+
+## Stack & boundaries
+
+- **Next.js 16** (App Router), **React 19**, **Tailwind 4**, **TypeScript strict**, port **3005**. PR base: `www-new-release`.
+- **No Supabase:** `apps/workspace` must never depend on or import `@supabase/*` or `@pakfactory/supabase` (enforced by root [`eslint.config.mjs`](../../eslint.config.mjs)).
+- **Auth & Data seams:** Cognito Customer pool (`src/lib/auth/`, PLAT-122) and Business Services (`src/lib/api/`, PLAT-124 / PLAT-127). UI components never call `fetch()` or Cognito SDKs directly — they call typed functions in `src/lib/api/` and `src/lib/auth/` so `mock` ↔ live is a single adapter swap.
+- **Indexing:** non-production environments send `X-Robots-Tag: noindex, nofollow` and `robots: { index: false, follow: false }`.
+
+## Directory layout (ADR-005 / ADR-013 / ADR-019)
+
+`src/` contains **only** `app/`, `components/`, and `lib/`.
+
+```text
+apps/workspace/src/
+├── app/                         # Routing ONLY (page, layout, route, loading, error, not-found)
+│   ├── (workspace)/             # Authenticated buyer routes
+│   │   ├── layout.tsx           # WorkspaceShell (+ auth gate in PLAT-122)
+│   │   ├── requests/            # /requests, /requests/[id]
+│   │   └── settings/            # /settings -> /settings/profile
+│   │       ├── layout.tsx       # SettingsNav wrapping tab children
+│   │       ├── page.tsx         # Redirects to /settings/profile
+│   │       └── profile/page.tsx
+│   ├── health/route.ts          # GET /health -> 200 ok
+│   ├── layout.tsx               # Root layout (Geist, globals.css, non-prod noindex)
+│   ├── loading.tsx              # App-level loading boundary
+│   ├── error.tsx                # App-level error boundary
+│   ├── not-found.tsx            # App-level 404 boundary
+│   └── page.tsx                 # Redirects to /requests
+├── components/
+│   ├── shell/                   # App chrome (WorkspaceShell, top nav)
+│   ├── ui/                      # App-local props-only shared UI (e.g. EmptyState)
+│   ├── requests/                # Feature: requests list & detail
+│   └── settings/                # Feature: Settings chrome + nested sub-features
+│       ├── settings-nav.tsx
+│       ├── settings-section.tsx
+│       └── profile/             # Profile sections & dialogs live under settings/
+└── lib/
+    ├── api/                     # Typed Business Services client + mock adapters
+    ├── copy/                    # Feature copy modules (requests.ts, settings.ts)
+    ├── settings/                # Zod schemas for settings/profile forms
+    └── workspace/               # Route registry (routes.ts), env helpers (env.ts)
+```
+
+## 3-tier UI pyramid
+
+1. **`@pakfactory/ui`:** shared design-system primitives and tokens. Do not edit existing primitives for a single workspace feature.
+2. **`src/components/shell/` & `src/components/ui/`:** portal chrome and props-only shared pieces (no data fetching or router coupling). Promote to `@pakfactory/ui` only when a second app needs it ([ADR-019](../../docs/adr/0019-workspace-package-taxonomy.md)).
+3. **`src/components/<feature>/`:** vertical feature slices. **Never import across sibling features** ([ADR-013](../../docs/adr/0013-shared-core-vs-feature-composition.md)). Sub-features nest inside their parent feature (e.g. `components/settings/profile/`).
+
+## Frontend developer conventions
+
+- **RSC-first:** Server Components by default (`page.tsx` fetches via `src/lib/api/`); add `'use client'` only at interactive leaves (forms, dialogs, nav active state).
+- **State hierarchy:** URL `searchParams` → local `useState` → rare feature Context. No global client state library.
+- **Forms:** `zod` schema in `src/lib/<feature>/` + `react-hook-form` (`zodResolver`, `mode: 'onBlur'`) + `@pakfactory/ui` Form kit.
+- **Styling:** `@pakfactory/ui` tokens and 8pt spacing (`gap-2`, `gap-4`, `gap-6`; `gap-1` for tight pairs only).
+- **Dates:** format via `@pakfactory/utilities/date-time` or `<LocalTime>` from `@pakfactory/ui/components/local-time`.
+- **Naming (ADR-005 D5):** 1:1 kebab-case file to PascalCase export (`request-list.tsx` ↔ `RequestList`).
+
+## Local dev & verification
+
+```bash
+pnpm dev:workspace                            # http://localhost:3005
+pnpm --filter @pakfactory/workspace lint
+pnpm --filter @pakfactory/workspace typecheck
+pnpm --filter @pakfactory/workspace build
+```

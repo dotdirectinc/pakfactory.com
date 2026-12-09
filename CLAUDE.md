@@ -18,6 +18,7 @@ Read [`AGENTS.md`](./AGENTS.md) first. It is the **canonical** source for stack,
 - For work under **`apps/blog`**, also read [`apps/blog/CLAUDE.md`](./apps/blog/CLAUDE.md).
 - For work under **`apps/studio`**, also read [`apps/studio/CLAUDE.md`](./apps/studio/CLAUDE.md).
 - For work under **`apps/admin`**, also read [`apps/admin/AGENTS.md`](./apps/admin/AGENTS.md).
+- For work under **`apps/workspace`**, also read [`apps/workspace/AGENTS.md`](./apps/workspace/AGENTS.md).
 
 ## Skills
 

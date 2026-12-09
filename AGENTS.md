@@ -50,6 +50,7 @@ When Sanity rule files mention Shopify (e.g. legacy templates), treat those sect
 | [`apps/www`](apps/www) | Main marketing site — rebuild trunk (dev **3003**, prod start **3000**) |
 | [`apps/blog`](apps/blog) | Blog app — Platform Evolution stream #1 (port **3004**) |
 | [`apps/admin`](apps/admin) | Internal back office — PROD-2405 (port **4000**); PR base `www-new-release` |
+| [`apps/workspace`](apps/workspace) | Buyer workspace app — PLAT-118 / PLAT-120 (port **3005**); PR base `www-new-release` (distinct from pnpm workspace in ADR-019) |
 | [`apps/studio`](apps/studio) | Sanity Studio (port **3333**) |
 | [`packages/ui`](packages/ui) | **Platform** — shared design-system primitives + tokens |
 | [`packages/sanity`](packages/sanity) | **Platform** — schemas helpers, GROQ, CMS contracts |

@@ -189,6 +189,18 @@
         "VERCEL_ENV"
       ]
     },
+    "@pakfactory/workspace#build": {
+      "dependsOn": [
+        "@pakfactory/ui#typecheck"
+      ],
+      "outputs": [
+        ".next/**",
+        "!.next/cache/**"
+      ],
+      "env": [
+        "VERCEL_ENV"
+      ]
+    },
     "lint": {},
     "typecheck": {
       "dependsOn": [
