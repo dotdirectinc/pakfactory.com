@@ -6,7 +6,9 @@ Buyer-facing portal app (`@pakfactory/workspace`) under epic [PLAT-118](https://
 
 - **Next.js 16** (App Router), **React 19**, **Tailwind 4**, **TypeScript strict**, port **3005**. PR base: `www-new-release`.
 - **No Supabase:** `apps/workspace` must never depend on or import `@supabase/*` or `@pakfactory/supabase` (enforced by root [`eslint.config.mjs`](../../eslint.config.mjs)).
-- **Auth & Data seams:** Cognito Customer pool (`src/lib/auth/`, PLAT-122) and Business Services (`src/lib/api/`, PLAT-124 / PLAT-127). UI components never call `fetch()` or Cognito SDKs directly — they call typed functions in `src/lib/api/` and `src/lib/auth/` so `mock` ↔ live is a single adapter swap.
+- **Auth & Data seams:** the platform Customer API in Business Services signs buyers in on the Cognito Customer pool (`src/lib/auth/`, PLAT-122) and serves their data (`src/lib/api/`, PLAT-124 / PLAT-127). Only server code calls it (`src/lib/customer-api/`, `server-only`); tokens live in HttpOnly cookies. Set `CUSTOMER_API_BASE_URL` and `CUSTOMER_SERVER_SECRET` (see `.env.example`).
+- **Sign-in:** `(auth)` routes (`/login`, `/sign-up`, `/verify`, `/forgot-password`, `/reset-password`) use `@pakfactory/auth-ui`. `src/proxy.ts` sends visitors with no session cookie to `/login`; every `(workspace)` page checks `/customer/me` and follows its status (profile first when `PROFILE_REQUIRED`).
+- **Still mocked:** requests (`src/lib/api/requests.ts`), and the profile's industry, addresses and marketing preference (in memory per buyer; reset on restart). UI components never call `fetch()` or Cognito SDKs directly — they call typed functions in `src/lib/api/` and `src/lib/auth/` so `mock` ↔ live is a single adapter swap.
 - **Indexing:** non-production environments send `X-Robots-Tag: noindex, nofollow` and `robots: { index: false, follow: false }`.
 
 ## Directory layout (ADR-005 / ADR-013 / ADR-019)

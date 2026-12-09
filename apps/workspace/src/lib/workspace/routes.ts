@@ -5,8 +5,27 @@ export const WORKSPACE_ROUTES = {
   settings: "/settings",
   settingsProfile: "/settings/profile",
   health: "/health",
+  login: "/login",
+  signUp: "/sign-up",
+  verify: "/verify",
+  forgotPassword: "/forgot-password",
+  resetPassword: "/reset-password",
+  refresh: "/auth/refresh",
 } as const;
 
 export function requestDetailHref(id: string): string {
   return `${WORKSPACE_ROUTES.requests}/${id}`;
 }
+
+/** A relative, single-slash path, or the fallback. Rejects open redirects. */
+export function safeNext(value: string | null | undefined, fallback: string = WORKSPACE_ROUTES.requests): string {
+  if (!value) return fallback;
+  return value.startsWith("/") && !value.startsWith("//") ? value : fallback;
+}
+
+export const loginHref = (next?: string) =>
+  next ? `${WORKSPACE_ROUTES.login}?next=${encodeURIComponent(next)}` : WORKSPACE_ROUTES.login;
+
+export const refreshHref = (next: string) => `${WORKSPACE_ROUTES.refresh}?next=${encodeURIComponent(next)}`;
+
+export const emailHref = (route: string, email: string) => `${route}?email=${encodeURIComponent(email)}`;

@@ -300,7 +300,7 @@ export function ProfileView({ initialProfile }: ProfileViewProps) {
                   <FormItem>
                     <FormLabel>{SETTINGS_COPY.fieldEmail}</FormLabel>
                     <FormControl>
-                      <Input type="email" {...field} />
+                      <Input type="email" readOnly aria-readonly {...field} />
                     </FormControl>
                     <FormMessage />
                   </FormItem>
