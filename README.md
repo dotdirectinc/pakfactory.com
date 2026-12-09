@@ -9,6 +9,7 @@ Private Turborepo workspace that powers Pakfactory’s marketing site, blog, and
 | `apps/www` | `@pakfactory/www` | Main Next.js site (dev **3003**, prod start **3000**). |
 | `apps/blog` | `@pakfactory/blog` | Blog Next.js app (port **3004**). |
 | `apps/admin` | `@pakfactory/admin` | Internal back office for staff (port **4000**). |
+| `apps/workspace` | `@pakfactory/workspace` | Buyer workspace app (port **3005**, PR base `www-new-release`; distinct from pnpm workspace in ADR-019). |
 | `apps/studio` | `@pakfactory/studio` | Sanity Studio for editors (port **3333**). |
 | `packages/sanity` | `@pakfactory/sanity` | Shared GROQ queries, schemas, and maintenance scripts. |
 | `packages/ui` | `@pakfactory/ui` | Shared UI primitives (Tailwind + Radix-style components). |
@@ -202,6 +203,7 @@ All commands run from the **repository root**.
 | `pnpm dev:www` | Next.js main site → [http://localhost:3003](http://localhost:3003) (dev; prod `start` uses port **3000**) |
 | `pnpm dev:blog` | Blog → [http://localhost:3004](http://localhost:3004) (default port **3004**; set `PORT` to override) |
 | `pnpm dev:admin` | Internal admin → [http://localhost:4000](http://localhost:4000) |
+| `pnpm dev:workspace` | Buyer workspace → [http://localhost:3005](http://localhost:3005) |
 | `pnpm dev:studio` | Sanity Studio → [http://localhost:3333](http://localhost:3333) |
 
 Production-style serve (after build): each app has `pnpm run start` inside its workspace; from root, build first then start the app you need.
