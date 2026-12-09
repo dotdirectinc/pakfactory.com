@@ -23,11 +23,11 @@ export async function completeProfileAction(_state: ProfileSetupState, form: For
     await customerApi("PUT", "/customer/profile", {
       accessToken: await accessToken(),
       body: {
-        fullName: text(form, "fullName"),
-        companyName: text(form, "companyName"),
-        companyWebsite: optional(form, "companyWebsite"),
+        // No company here (ADR-0016.5 A5.6): it is the organization PakFactory links the buyer to.
+        fullName: `${text(form, "firstName")} ${text(form, "lastName")}`.trim(),
+        firstName: text(form, "firstName"),
+        lastName: text(form, "lastName"),
         phone: optional(form, "phone"),
-        country: optional(form, "country")?.toUpperCase() ?? null,
         termsVersion: TERMS_VERSION,
       },
     });

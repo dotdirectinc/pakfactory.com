@@ -326,8 +326,10 @@ export function ProfileView({ initialProfile }: ProfileViewProps) {
                   <FormItem>
                     <FormLabel>{SETTINGS_COPY.fieldCompany}</FormLabel>
                     <FormControl>
-                      <Input {...field} />
+                      {/* Read-only: the company is the organization PakFactory links you to (ADR-0016.5 A5.6 rev 3). */}
+                      <Input {...field} placeholder="—" readOnly disabled />
                     </FormControl>
+                    <p className="text-xs text-muted-foreground">{SETTINGS_COPY.companyReadOnlyHint}</p>
                     <FormMessage />
                   </FormItem>
                 )}

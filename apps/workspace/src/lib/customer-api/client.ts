@@ -23,7 +23,11 @@ export interface CognitoTokens {
 
 export interface CustomerProfile {
   fullName: string;
-  companyName: string;
+  firstName: string | null;
+  lastName: string | null;
+  /** From the organization of the buyer's ACTIVE membership; null without one (ADR-0016.5 A5.6 rev 3). */
+  companyName: string | null;
+  /** Read-only, like companyName. */
   companyWebsite: string | null;
   phone: string | null;
   country: string | null;

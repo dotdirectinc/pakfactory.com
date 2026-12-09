@@ -6,7 +6,7 @@ import { customerApi, type CustomerProfile } from "@/lib/customer-api/client";
  * Typed Profile API seam (PLAT-124 / PLAT-126).
  *
  * Contact details are real: read from `GET /customer/me` and saved with `PUT /customer/profile`
- * (name, company, phone). Email is the sign-in address and is never changed here.
+ * (name, phone). The company is read-only: the organization of the buyer's membership. Email is the sign-in address and is never changed here.
  * Industry, addresses and marketing preferences have no API yet: they stay in an in-memory
  * mock per buyer, which resets when the server restarts (demo only, PLAT-127 replaces it).
  */
@@ -81,10 +81,10 @@ export async function updateContact(contact: ProfileContact): Promise<BuyerProfi
   const current = me.profile;
   const { profile } = await customerApi<{ profile: CustomerProfile }>("PUT", "/customer/profile", {
     accessToken: await accessToken(),
+    // No company fields: the API refuses them (the company is the membership's organization,
+    // ADR-0016.5 A5.6 rev 3). First and last name are left out, so the API keeps them.
     body: {
       fullName: contact.name,
-      companyName: contact.company,
-      companyWebsite: current?.companyWebsite ?? null,
       phone: contact.phone.trim() || null,
       country: current?.country ?? null,
       termsVersion: current?.termsVersion,
@@ -94,7 +94,7 @@ export async function updateContact(contact: ProfileContact): Promise<BuyerProfi
   store.industry = contact.industry;
   const result = await compose(store);
   // `loadMe` is cached for this request, so return what the API saved.
-  result.contact = { ...result.contact, name: profile.fullName, company: profile.companyName, phone: profile.phone ?? "" };
+  result.contact = { ...result.contact, name: profile.fullName, company: profile.companyName ?? "", phone: profile.phone ?? "" };
   return result;
 }
 
