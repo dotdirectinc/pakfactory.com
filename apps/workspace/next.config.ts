@@ -17,8 +17,9 @@ for (const [key, value] of Object.entries(fromRoot)) {
   }
 }
 
+// Same rule as allowsIndexing() in src/lib/workspace/env.ts.
 function shouldSendNoIndexHeader(): boolean {
-  return process.env.VERCEL_ENV !== "production";
+  return !(process.env.VERCEL_ENV === "production" && process.env.WORKSPACE_INDEXABLE === "true");
 }
 
 const nextConfig: NextConfig = {

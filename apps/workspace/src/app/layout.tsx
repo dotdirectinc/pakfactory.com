@@ -1,11 +1,11 @@
 import type { Metadata } from "next";
 import "@fontsource-variable/geist";
-import { isProductionEnvironment } from "@/lib/workspace/env";
+import { allowsIndexing } from "@/lib/workspace/env";
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "PakFactory Workspace",
-  robots: isProductionEnvironment() ? undefined : { index: false, follow: false },
+  robots: allowsIndexing() ? undefined : { index: false, follow: false },
 };
 
 export default function RootLayout({
