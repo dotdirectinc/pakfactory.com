@@ -17,6 +17,9 @@ export default async function RequestsPage() {
       <h1 className="text-xl font-semibold tracking-tight text-foreground">
         {REQUESTS_COPY.title}
       </h1>
+      <p className="text-sm text-muted-foreground">
+        Sample requests for the preview. Your real requests appear here once the requests API is connected.
+      </p>
 
       {requests.length === 0 ? (
         <EmptyState

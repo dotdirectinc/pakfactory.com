@@ -4,7 +4,8 @@ export const profileContactSchema = z.object({
   name: z.string().trim().min(1, "Add your name"),
   email: z.string().trim().email("Enter a valid email address"),
   phone: z.string(),
-  company: z.string(),
+  // The Customer API still requires a company name (PLAT-134); decision A makes it optional later.
+  company: z.string().trim().min(1, "Add your company"),
   industry: z.string(),
 });
 

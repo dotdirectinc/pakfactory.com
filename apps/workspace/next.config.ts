@@ -23,7 +23,7 @@ function shouldSendNoIndexHeader(): boolean {
 
 const nextConfig: NextConfig = {
   outputFileTracingRoot: repoRoot,
-  transpilePackages: ["@pakfactory/ui"],
+  transpilePackages: ["@pakfactory/ui", "@pakfactory/auth-ui"],
   turbopack: {
     resolveAlias: {
       "@pakfactory/ui/globals.css": join(repoRoot, "packages/ui/src/globals.css"),

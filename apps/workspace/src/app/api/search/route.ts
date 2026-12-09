@@ -1,13 +1,15 @@
 import { NextResponse } from "next/server";
 import { listRequests } from "@/lib/api/requests";
-import { getCurrentViewer } from "@/lib/auth/session";
+import { hasLiveSession } from "@/lib/auth/session";
 import { runWorkspaceSearch } from "@/lib/search/run-search";
 import { isWorkspaceSearchScope } from "@/lib/search/types";
 
 export const dynamic = "force-dynamic";
 
 export async function POST(request: Request) {
-  await getCurrentViewer();
+  if (!(await hasLiveSession())) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
 
   let body: unknown;
   try {
