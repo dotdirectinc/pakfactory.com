@@ -198,7 +198,8 @@
         "!.next/cache/**"
       ],
       "env": [
-        "VERCEL_ENV"
+        "VERCEL_ENV",
+        "WORKSPACE_INDEXABLE"
       ]
     },
     "lint": {},
