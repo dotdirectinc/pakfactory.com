@@ -83,7 +83,7 @@ export async function updateContact(contact: ProfileContact): Promise<BuyerProfi
     accessToken: await accessToken(),
     body: {
       fullName: contact.name,
-      companyName: contact.company,
+      companyName: contact.company.trim() || null,
       companyWebsite: current?.companyWebsite ?? null,
       phone: contact.phone.trim() || null,
       country: current?.country ?? null,
@@ -94,7 +94,7 @@ export async function updateContact(contact: ProfileContact): Promise<BuyerProfi
   store.industry = contact.industry;
   const result = await compose(store);
   // `loadMe` is cached for this request, so return what the API saved.
-  result.contact = { ...result.contact, name: profile.fullName, company: profile.companyName, phone: profile.phone ?? "" };
+  result.contact = { ...result.contact, name: profile.fullName, company: profile.companyName ?? "", phone: profile.phone ?? "" };
   return result;
 }
 

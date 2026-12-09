@@ -6,25 +6,26 @@ import { Input } from "@pakfactory/ui/components/input";
 import { Label } from "@pakfactory/ui/components/label";
 import { completeProfileAction, type ProfileSetupState } from "@/lib/onboarding/actions";
 
-/** The first-time profile a new buyer completes before the workspace opens (PLAT-134). */
+/**
+ * The first-time profile a new buyer completes before the workspace opens (PLAT-134).
+ * Only the person: the company is asked when they submit a request (ADR-0016.5 A5.6).
+ */
 export function ProfileSetupForm({ email }: { email: string }) {
   const [state, action, pending] = useActionState<ProfileSetupState, FormData>(completeProfileAction, {});
   return (
     <section className="flex w-full max-w-lg flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-xl font-semibold tracking-tight">Tell us about you and your company</h1>
+        <h1 className="text-xl font-semibold tracking-tight">Tell us about you</h1>
         <p className="text-sm text-muted-foreground">
-          Signed in as {email}. We use this to set up your account with the right team.
+          Signed in as {email}. We use this to set up your account. You can add your company when you send your first request.
         </p>
       </div>
       <form action={action} className="flex flex-col gap-4">
-        <Field id="fullName" name="fullName" label="Full name" autoComplete="name" maxLength={200} required />
-        <Field id="companyName" name="companyName" label="Company" autoComplete="organization" maxLength={200} required />
-        <Field id="companyWebsite" name="companyWebsite" label="Company website (optional)" placeholder="yourcompany.com" />
         <div className="grid gap-4 sm:grid-cols-2">
-          <Field id="phone" name="phone" type="tel" label="Phone (optional)" autoComplete="tel" />
-          <Field id="country" name="country" label="Country (optional)" placeholder="CA" maxLength={2} />
+          <Field id="firstName" name="firstName" label="First name" autoComplete="given-name" maxLength={100} required />
+          <Field id="lastName" name="lastName" label="Last name" autoComplete="family-name" maxLength={100} required />
         </div>
+        <Field id="phone" name="phone" type="tel" label="Phone (optional)" autoComplete="tel" />
         <div className="flex items-start gap-2">
           <input id="acceptTerms" name="acceptTerms" type="checkbox" className="mt-1 size-4" />
           <Label htmlFor="acceptTerms" className="text-sm font-normal leading-snug">

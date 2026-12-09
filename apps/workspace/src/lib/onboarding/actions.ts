@@ -23,11 +23,10 @@ export async function completeProfileAction(_state: ProfileSetupState, form: For
     await customerApi("PUT", "/customer/profile", {
       accessToken: await accessToken(),
       body: {
-        fullName: text(form, "fullName"),
-        companyName: text(form, "companyName"),
-        companyWebsite: optional(form, "companyWebsite"),
+        // The API sets the display name to "<first> <last>". No company here (ADR-0016.5 A5.6).
+        firstName: text(form, "firstName"),
+        lastName: text(form, "lastName"),
         phone: optional(form, "phone"),
-        country: optional(form, "country")?.toUpperCase() ?? null,
         termsVersion: TERMS_VERSION,
       },
     });
