@@ -23,7 +23,8 @@ export async function completeProfileAction(_state: ProfileSetupState, form: For
     await customerApi("PUT", "/customer/profile", {
       accessToken: await accessToken(),
       body: {
-        // The API sets the display name to "<first> <last>". No company here (ADR-0016.5 A5.6).
+        // No company here (ADR-0016.5 A5.6): it is the organization PakFactory links the buyer to.
+        fullName: `${text(form, "firstName")} ${text(form, "lastName")}`.trim(),
         firstName: text(form, "firstName"),
         lastName: text(form, "lastName"),
         phone: optional(form, "phone"),

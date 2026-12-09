@@ -25,8 +25,9 @@ export interface CustomerProfile {
   fullName: string;
   firstName: string | null;
   lastName: string | null;
-  /** Null until the buyer gives it with a request (ADR-0016.5 A5.6). */
+  /** From the organization of the buyer's ACTIVE membership; null without one (ADR-0016.5 A5.6 rev 3). */
   companyName: string | null;
+  /** Read-only, like companyName. */
   companyWebsite: string | null;
   phone: string | null;
   country: string | null;

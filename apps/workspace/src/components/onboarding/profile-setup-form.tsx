@@ -17,7 +17,7 @@ export function ProfileSetupForm({ email }: { email: string }) {
       <div className="flex flex-col gap-2">
         <h1 className="text-xl font-semibold tracking-tight">Tell us about you</h1>
         <p className="text-sm text-muted-foreground">
-          Signed in as {email}. We use this to set up your account. You can add your company when you send your first request.
+          Signed in as {email}. We use this to set up your account.
         </p>
       </div>
       <form action={action} className="flex flex-col gap-4">

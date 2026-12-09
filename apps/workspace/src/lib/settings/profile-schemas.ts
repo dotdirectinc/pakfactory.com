@@ -4,8 +4,8 @@ export const profileContactSchema = z.object({
   name: z.string().trim().min(1, "Add your name"),
   email: z.string().trim().email("Enter a valid email address"),
   phone: z.string(),
-  // Optional: the company is asked with the first request (ADR-0016.5 A5.6). Empty clears it.
-  company: z.string().trim(),
+  // Read-only: the organization of the buyer's membership (ADR-0016.5 A5.6 rev 3); never sent to the API.
+  company: z.string(),
   industry: z.string(),
 });
 
