@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { finishGoogleSignIn, noteGoogleFailure, rememberCognitoLogout } from "@/lib/auth/google-sign-in";
+import { callbackFailure } from "@/lib/auth/google-sign-in-core";
 import { ApiError, customerApi, type CognitoTokens } from "@/lib/customer-api/client";
 import { saveTokens } from "@/lib/customer-api/session";
 import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";
@@ -34,11 +35,10 @@ export async function GET(request: NextRequest) {
     console.warn(
       JSON.stringify({ component: "workspace-auth", operation: "google-callback", error, description: params.get("error_description") }),
     );
-    return fail(error === "access_denied" ? "cancelled" : "oauth_failed");
   }
-  if (!pending) return fail("state_mismatch");
   const code = params.get("code");
-  if (!code) return fail("oauth_failed");
+  const reason = callbackFailure({ error, statePassed: pending !== null, code });
+  if (reason || !pending || !code) return fail(reason ?? "oauth_failed");
 
   try {
     const { tokens } = await customerApi<{ tokens: CognitoTokens }>("POST", "/customer/auth/google/exchange", {

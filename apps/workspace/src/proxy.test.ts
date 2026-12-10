@@ -1,0 +1,45 @@
+import assert from "node:assert/strict";
+import { test } from "node:test";
+import { NextRequest } from "next/server";
+import { proxy } from "./proxy";
+
+const request = (path: string, cookies: Record<string, string> = {}) =>
+  new NextRequest(new URL(path, "https://workspace.example"), {
+    headers: { cookie: Object.entries(cookies).map(([k, v]) => `${k}=${v}`).join("; ") },
+  });
+
+test("a page without a session cookie redirects to sign-in, keeping where the buyer was going", () => {
+  const response = proxy(request("/settings/profile?tab=1"));
+  assert.equal(response.status, 307);
+  const location = new URL(response.headers.get("location") ?? "");
+  assert.equal(location.pathname, "/login");
+  assert.equal(location.searchParams.get("next"), "/settings/profile?tab=1");
+});
+
+test("the home page without a session goes to plain /login", () => {
+  const location = new URL(proxy(request("/")).headers.get("location") ?? "");
+  assert.equal(location.pathname, "/login");
+  assert.equal(location.search, "");
+});
+
+test("public pages and signed-in pages pass through", () => {
+  for (const path of ["/login", "/sign-up", "/verify", "/forgot-password", "/reset-password"]) {
+    assert.equal(proxy(request(path)).headers.get("location"), null, path);
+  }
+  assert.equal(proxy(request("/requests", { pfws_access: "t" })).headers.get("location"), null);
+  assert.equal(proxy(request("/requests", { pfws_refresh: "t" })).headers.get("location"), null);
+});
+
+test("a Google failure notice becomes ?google=<code> once, and the cookie is deleted", () => {
+  const response = proxy(request("/login", { pfws_google_notice: "account_exists" }));
+  assert.equal(response.status, 307);
+  assert.equal(new URL(response.headers.get("location") ?? "").searchParams.get("google"), "account_exists");
+  const cleared = response.cookies.get("pfws_google_notice");
+  assert.equal(cleared?.value, "");
+  assert.equal(cleared?.path, "/login");
+});
+
+test("a notice that is not a plain code is dropped, not echoed", () => {
+  const response = proxy(request("/login", { pfws_google_notice: "%3Cscript%3E" }));
+  assert.equal(new URL(response.headers.get("location") ?? "").searchParams.has("google"), false);
+});
