@@ -36,15 +36,21 @@ export function WorkspaceSidebar({
       aria-label="Workspace sidebar"
       className={cn(
         "hidden shrink-0 flex-col bg-muted text-foreground transition-[width] duration-150 md:flex",
-        collapsed ? "w-14 items-center px-2 py-4" : "w-60 px-3 py-4",
+        collapsed ? "w-14" : "w-60",
       )}
     >
       <div
         className={cn(
-          "flex h-8 w-full items-center",
-          collapsed ? "justify-center" : "justify-between px-1",
+          "flex min-h-0 flex-1 flex-col",
+          collapsed ? "items-center px-2 pt-4 pb-3" : "px-3 pt-4 pb-3",
         )}
       >
+        <div
+          className={cn(
+            "flex h-8 w-full items-center",
+            collapsed ? "justify-center" : "justify-between px-1",
+          )}
+        >
         <Link
           href={WORKSPACE_ROUTES.requests}
           title="PakFactory Workspace"
@@ -153,11 +159,12 @@ export function WorkspaceSidebar({
             </Link>
           );
         })}
-
-        {viewer ? (
-          <WorkspaceAccountMenu viewer={viewer} collapsed={collapsed} />
-        ) : null}
       </div>
+      </div>
+
+      {viewer ? (
+        <WorkspaceAccountMenu viewer={viewer} collapsed={collapsed} />
+      ) : null}
     </aside>
   );
 }

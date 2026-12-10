@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { HelpCircle, LogOut, User } from "lucide-react";
 import {
@@ -36,12 +37,18 @@ export function WorkspaceAccountMenu({
           title={viewer.name}
           aria-label="Account menu"
           className={cn(
-            "flex w-full items-center rounded-md border-t border-border pt-3 text-left transition-colors hover:bg-background/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-            collapsed ? "justify-center py-2" : "gap-2 px-2 py-2",
+            "flex w-full shrink-0 items-center bg-foreground/[0.05] text-left transition-colors hover:bg-foreground/[0.08] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring",
+            collapsed ? "justify-center py-3" : "gap-2 px-3 py-3",
           )}
         >
-          <span className="flex size-7 shrink-0 items-center justify-center rounded-full bg-background text-xs font-medium text-foreground shadow-xs">
-            {viewer.initials}
+          <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full bg-background p-0.5 shadow-xs">
+            <Image
+              src="/avatar.png"
+              alt=""
+              width={32}
+              height={32}
+              className="size-full object-contain"
+            />
           </span>
           {!collapsed ? (
             <div className="min-w-0 flex-1">
@@ -69,8 +76,14 @@ export function WorkspaceAccountMenu({
         <DropdownMenuSeparator />
 
         <div className="flex items-center gap-2 px-2 py-2">
-          <span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-medium text-foreground">
-            {viewer.initials}
+          <span className="flex size-8 shrink-0 items-center justify-center overflow-hidden rounded-full border border-border bg-background p-0.5">
+            <Image
+              src="/avatar.png"
+              alt=""
+              width={32}
+              height={32}
+              className="size-full object-contain"
+            />
           </span>
           <div className="min-w-0">
             <p className="truncate text-sm font-medium text-foreground">

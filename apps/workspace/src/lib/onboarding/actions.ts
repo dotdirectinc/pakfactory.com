@@ -4,6 +4,10 @@ import { redirect } from "next/navigation";
 import { messageFor } from "@/lib/auth/messages";
 import { accessToken } from "@/lib/auth/session";
 import { customerApi } from "@/lib/customer-api/client";
+import {
+  profileSetupSchema,
+  type ProfileSetupValues,
+} from "@/lib/onboarding/schema";
 import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";
 
 /** The terms version the buyer accepts with their profile (PLAT-134 `termsVersion`). */
@@ -13,21 +17,20 @@ export interface ProfileSetupState {
   error?: string;
 }
 
-const text = (form: FormData, name: string) => String(form.get(name) ?? "").trim();
-const optional = (form: FormData, name: string) => text(form, name) || null;
-
 /** First-time profile (`PUT /customer/profile`), shown while `/customer/me` says PROFILE_REQUIRED. */
-export async function completeProfileAction(_state: ProfileSetupState, form: FormData): Promise<ProfileSetupState> {
-  if (form.get("acceptTerms") !== "on") return { error: "Accept the terms and privacy policy to continue." };
+export async function completeProfileAction(
+  values: ProfileSetupValues,
+): Promise<ProfileSetupState> {
+  const parsed = profileSetupSchema.parse(values);
   try {
     await customerApi("PUT", "/customer/profile", {
       accessToken: await accessToken(),
       body: {
         // No company here (ADR-0016.5 A5.6): it is the organization PakFactory links the buyer to.
-        fullName: `${text(form, "firstName")} ${text(form, "lastName")}`.trim(),
-        firstName: text(form, "firstName"),
-        lastName: text(form, "lastName"),
-        phone: optional(form, "phone"),
+        fullName: `${parsed.firstName} ${parsed.lastName}`.trim(),
+        firstName: parsed.firstName,
+        lastName: parsed.lastName,
+        phone: parsed.phone || null,
         termsVersion: TERMS_VERSION,
       },
     });

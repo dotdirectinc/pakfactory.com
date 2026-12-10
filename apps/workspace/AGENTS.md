@@ -54,9 +54,14 @@ apps/workspace/src/
 
 ## Frontend developer conventions
 
+- **Shells:**
+  - Signed-out (`(auth)`): `AuthSplitLayout` (`@pakfactory/auth-ui`).
+  - Blocking account gates (`PROFILE_REQUIRED`, `REGISTRATION_INCOMPLETE`): `OnboardingShell` (`src/components/shell/onboarding-shell.tsx`) — centered, no sidebar, always includes `Sign out`.
+  - Authenticated workspace (`SH1`–`SH5`): `WorkspaceShell` (`src/components/shell/workspace-shell.tsx`) — left nav, account menu, command bar, announcement bar, and future `SH5` in-app coach marks.
+  - Detail pages (`R1`): compose inside `WorkspaceShell`, never replace it.
 - **RSC-first:** Server Components by default (`page.tsx` fetches via `src/lib/api/`); add `'use client'` only at interactive leaves (forms, dialogs, nav active state).
 - **State hierarchy:** URL `searchParams` → local `useState` → rare feature Context. No global client state library.
-- **Forms:** `zod` schema in `src/lib/<feature>/` + `react-hook-form` (`zodResolver`, `mode: 'onBlur'`) + `@pakfactory/ui` Form kit.
+- **Forms:** every workspace form uses a `zod` schema in `src/lib/<feature>/` (composing shared fields from `src/lib/forms/fields.ts` when applicable) + `useZodForm` (`src/lib/forms/use-zod-form.ts`) + `@pakfactory/ui` Form kit. Server actions parse the same schema before calling the API.
 - **Styling:** `@pakfactory/ui` tokens and 8pt spacing (`gap-2`, `gap-4`, `gap-6`; `gap-1` for tight pairs only).
 - **Dates:** format via `@pakfactory/utilities/date-time` or `<LocalTime>` from `@pakfactory/ui/components/local-time`.
 - **Naming (ADR-005 D5):** 1:1 kebab-case file to PascalCase export (`request-list.tsx` ↔ `RequestList`).
