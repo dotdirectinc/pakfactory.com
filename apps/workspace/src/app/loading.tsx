@@ -1,12 +1,9 @@
-import { WorkspaceShell } from "@/components/shell/workspace-shell";
+import { Loader2 } from "lucide-react";
 
 export default function Loading() {
   return (
-    <WorkspaceShell>
-      <div className="flex flex-col gap-4">
-        <div className="h-6 w-48 animate-pulse rounded-md bg-muted" />
-        <div className="h-32 w-full animate-pulse rounded-lg bg-muted" />
-      </div>
-    </WorkspaceShell>
+    <div className="flex min-h-dvh items-center justify-center bg-background text-muted-foreground">
+      <Loader2 aria-label="Loading" className="size-6 animate-spin" />
+    </div>
   );
 }

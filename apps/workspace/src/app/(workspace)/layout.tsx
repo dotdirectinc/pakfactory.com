@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { ProfileSetupForm } from "@/components/onboarding/profile-setup-form";
+import { OnboardingShell } from "@/components/shell/onboarding-shell";
 import { WorkspaceShell } from "@/components/shell/workspace-shell";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getCurrentViewer, loadMe } from "@/lib/auth/session";
@@ -17,20 +18,20 @@ export default async function WorkspaceLayout({
 
   if (me.status === "REGISTRATION_INCOMPLETE") {
     return (
-      <WorkspaceShell viewer={viewer}>
+      <OnboardingShell email={viewer.email}>
         <EmptyState
           title="We're finishing your sign-up"
           description="Your email is confirmed, but we couldn't finish setting up your account. Sign out and sign in again to complete it."
         />
-      </WorkspaceShell>
+      </OnboardingShell>
     );
   }
 
   if (me.status === "PROFILE_REQUIRED") {
     return (
-      <WorkspaceShell viewer={viewer}>
-        <ProfileSetupForm email={viewer.email} />
-      </WorkspaceShell>
+      <OnboardingShell email={viewer.email}>
+        <ProfileSetupForm />
+      </OnboardingShell>
     );
   }
 

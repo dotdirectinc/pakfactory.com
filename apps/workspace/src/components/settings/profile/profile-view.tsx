@@ -1,8 +1,7 @@
 "use client";
 
 import { useState, useTransition } from "react";
-import { useForm } from "react-hook-form";
-import { zodResolver } from "@hookform/resolvers/zod";
+import type { useForm } from "react-hook-form";
 import { Badge } from "@pakfactory/ui/components/badge";
 import { Button } from "@pakfactory/ui/components/button";
 import {
@@ -25,6 +24,7 @@ import { Switch } from "@pakfactory/ui/components/switch";
 import { SettingsSection } from "@/components/settings/settings-section";
 import type { BuyerProfile, ProfileAddress } from "@/lib/api/profile";
 import { SETTINGS_COPY } from "@/lib/copy/settings";
+import { useZodForm } from "@/lib/forms/use-zod-form";
 import {
   addShippingAddressAction,
   saveCompanyAddressAction,
@@ -60,15 +60,11 @@ export function ProfileView({ initialProfile }: ProfileViewProps) {
   const [shippingOpen, setShippingOpen] = useState(false);
   const [isPending, startTransition] = useTransition();
 
-  const contactForm = useForm<ProfileContactValues>({
-    resolver: zodResolver(profileContactSchema),
-    mode: "onBlur",
+  const contactForm = useZodForm(profileContactSchema, {
     defaultValues: profile.contact,
   });
 
-  const companyForm = useForm<ProfileAddressValues>({
-    resolver: zodResolver(profileAddressSchema),
-    mode: "onBlur",
+  const companyForm = useZodForm(profileAddressSchema, {
     defaultValues: profile.companyAddress ?? {
       line1: "",
       line2: "",
@@ -79,9 +75,7 @@ export function ProfileView({ initialProfile }: ProfileViewProps) {
     },
   });
 
-  const shippingForm = useForm<ProfileAddressValues>({
-    resolver: zodResolver(profileAddressSchema),
-    mode: "onBlur",
+  const shippingForm = useZodForm(profileAddressSchema, {
     defaultValues: {
       line1: "",
       line2: "",
