@@ -36,3 +36,15 @@ export const LOGIN_NOTICES: Record<string, string> = {
   expired: "Your session ended. Sign in again.",
   reauth_google: "For security, sign in again, then link or unlink your Google account.",
 };
+
+/** Shown on /login as `?google=<code>` after "Continue with Google" fails. */
+export const GOOGLE_SIGN_IN_ERRORS: Record<string, string> = {
+  cancelled: "Google sign-in was cancelled.",
+  state_mismatch: "That Google sign-in expired or was already used. Try again.",
+  account_exists:
+    "This email already has a PakFactory account. Sign in with your password, then link Google in Settings → Profile.",
+  rate_limited: "Too many attempts. Wait a few minutes and try again.",
+  http_403: "Too many attempts. Wait a few minutes and try again.",
+};
+
+export const GOOGLE_SIGN_IN_FALLBACK = "Google sign-in didn't work. Try again, or sign in with your email and password.";

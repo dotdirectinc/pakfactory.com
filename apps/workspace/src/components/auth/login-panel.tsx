@@ -1,12 +1,22 @@
 "use client";
 
 import { LoginForm } from "@pakfactory/auth-ui/login-form";
+import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
 import { signIn } from "@/lib/auth/actions";
 import { AUTH_LINKS, LOGIN_COPY } from "@/lib/copy/auth";
 import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";
 
 /** The shared PakFactory sign-in form (`@pakfactory/auth-ui`) on the platform Customer API. */
-export function LoginPanel({ next, notice }: { next?: string; notice?: string }) {
+export function LoginPanel({
+  next,
+  notice,
+  error,
+}: {
+  next?: string;
+  notice?: string;
+  /** A failed "Continue with Google" (`?google=` on /login). */
+  error?: string;
+}) {
   return (
     <div className="flex w-full max-w-sm flex-col gap-4">
       {notice ? (
@@ -14,10 +24,16 @@ export function LoginPanel({ next, notice }: { next?: string; notice?: string })
           {notice}
         </p>
       ) : null}
+      {error ? (
+        <p role="alert" className="rounded-md border border-destructive/40 px-4 py-3 text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
       <LoginForm
         copy={LOGIN_COPY}
         next={next}
         onSubmit={(form) => signIn({}, form)}
+        googleSlot={<GoogleSignInButton label={LOGIN_COPY.continueWithGoogle} next={next} />}
         hrefs={{
           forgotPassword: WORKSPACE_ROUTES.forgotPassword,
           signUp: WORKSPACE_ROUTES.signUp,
