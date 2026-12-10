@@ -4,6 +4,7 @@ import { redirect } from "next/navigation";
 import { customerApi, type CognitoTokens } from "@/lib/customer-api/client";
 import { clearSession, readSession, saveTokens } from "@/lib/customer-api/session";
 import { emailHref, safeNext, WORKSPACE_ROUTES } from "@/lib/workspace/routes";
+import { takeCognitoLogout } from "./google-sign-in";
 import { messageFor } from "./messages";
 
 /**
@@ -124,6 +125,9 @@ export async function signOutAction(): Promise<void> {
       () => undefined,
     );
   }
+  // After a Google sign-in, also end Cognito's own session, so the next "Continue with Google"
+  // goes to Google instead of silently reusing it. Cognito then returns to /login.
+  const cognitoLogout = await takeCognitoLogout();
   await clearSession();
-  redirect(WORKSPACE_ROUTES.login);
+  redirect(cognitoLogout ?? WORKSPACE_ROUTES.login);
 }
