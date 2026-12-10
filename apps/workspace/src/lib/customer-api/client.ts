@@ -1,5 +1,8 @@
 import "server-only";
 import { headers } from "next/headers";
+import { ApiError, apiErrorFrom, pickClientIp } from "./errors";
+
+export { ApiError } from "./errors";
 
 /**
  * Server-side client for the platform Business API's Customer routes (`/api/v1/customer/*`).
@@ -50,37 +53,16 @@ export interface CustomerMe {
   permissions: string[];
 }
 
-/** An API failure. `code` is the API's stable value (`invalid_credentials`, `code_invalid`, …). */
-export class ApiError extends Error {
-  constructor(
-    readonly status: number,
-    readonly code: string,
-    message: string,
-  ) {
-    super(message);
-  }
-}
-
 function baseUrl(): string {
   const configured = process.env.CUSTOMER_API_BASE_URL;
   if (!configured) throw new ApiError(503, "api_not_configured", "CUSTOMER_API_BASE_URL is not set.");
   return `${configured.replace(/\/$/, "")}/api/v1`;
 }
 
-const IPV4 = /^(\d{1,3})(\.\d{1,3}){3}$/;
-const IPV6 = /^[0-9a-f:]+$/i;
-
-/**
- * The address of the browser that made this request. On Vercel the first `x-forwarded-for`
- * entry is the client (Vercel sets it at its edge); otherwise `x-real-ip`. Never read from
- * anything the browser controls. The loopback fallback only applies to local development.
- */
+/** The address of the browser that made this request (see `pickClientIp`). */
 async function clientIp(): Promise<string> {
   const list = await headers();
-  const candidate = list.get("x-forwarded-for")?.split(",")[0]?.trim() || list.get("x-real-ip")?.trim() || "";
-  const plain = candidate.replace(/^::ffff:/, "");
-  if (IPV4.test(plain) || (plain.includes(":") && IPV6.test(plain))) return plain;
-  return "127.0.0.1";
+  return pickClientIp(list.get("x-forwarded-for"), list.get("x-real-ip"));
 }
 
 export async function customerApi<T>(
@@ -112,14 +94,6 @@ export async function customerApi<T>(
   }
   if (response.status === 204) return undefined as T;
   const body = (await response.json().catch(() => undefined)) as Record<string, unknown> | undefined;
-  if (!response.ok) {
-    const code =
-      typeof body?.code === "string" ? body.code
-      : typeof body?.reason === "string" ? body.reason
-      : typeof body?.error === "string" ? body.error
-      : `http_${response.status}`;
-    const message = typeof body?.message === "string" ? body.message : `Request failed (${response.status}).`;
-    throw new ApiError(response.status, code, message);
-  }
+  if (!response.ok) throw apiErrorFrom(response.status, body);
   return body as T;
 }

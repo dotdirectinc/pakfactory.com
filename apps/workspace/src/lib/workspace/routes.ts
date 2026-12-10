@@ -19,10 +19,15 @@ export function requestDetailHref(id: string): string {
   return `${WORKSPACE_ROUTES.requests}/${id}`;
 }
 
-/** A relative, single-slash path, or the fallback. Rejects open redirects. */
+/**
+ * A relative, single-slash path, or the fallback. Rejects open redirects: `//host` and `/\host`
+ * (browsers treat a backslash like a slash), and control characters browsers strip before parsing.
+ */
 export function safeNext(value: string | null | undefined, fallback: string = WORKSPACE_ROUTES.requests): string {
   if (!value) return fallback;
-  return value.startsWith("/") && !value.startsWith("//") ? value : fallback;
+  if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return fallback;
+  // eslint-disable-next-line no-control-regex
+  return /[\u0000-\u001f\u007f]/.test(value) ? fallback : value;
 }
 
 export const loginHref = (next?: string) =>

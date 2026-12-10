@@ -122,6 +122,10 @@ jobs:
       - name: Structure type check (studio)
         if: matrix.project.name == 'studio'
         run: pnpm --filter @pakfactory/studio check:structure-types
+      # Customer Workspace unit tests (auth status gate, redirects, API errors, Google sign-in).
+      - name: Unit tests (workspace)
+        if: matrix.project.name == 'workspace'
+        run: pnpm --filter @pakfactory/workspace test
 
   ci-success:
     name: ci-success

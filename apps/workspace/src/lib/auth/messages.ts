@@ -1,4 +1,4 @@
-import { ApiError } from "@/lib/customer-api/client";
+import { ApiError } from "@/lib/customer-api/errors";
 
 /**
  * What the customer reads for each API failure (PLAT-133 section D). Messages never reveal
