@@ -4,7 +4,6 @@ import Link from "next/link";
 import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { cn } from "@pakfactory/ui/lib/utils";
 import {
-  FOOTER_NAV_ITEMS,
   isWorkspaceNavActive,
   PRIMARY_NAV_ITEMS,
 } from "@/components/shell/workspace-nav";
@@ -136,34 +135,14 @@ export function WorkspaceSidebar({
         })}
       </nav>
 
-      <div className="mt-auto flex w-full flex-col gap-2 pt-4">
-        {FOOTER_NAV_ITEMS.map((item) => {
-          const Icon = item.icon;
-          const active = isWorkspaceNavActive(pathname, item.href);
-          return (
-            <Link
-              key={item.href}
-              href={item.href}
-              title={collapsed ? item.label : undefined}
-              aria-current={active ? "page" : undefined}
-              className={cn(
-                "flex h-9 items-center rounded-md text-sm font-medium transition-colors",
-                collapsed ? "justify-center px-0" : "gap-2 px-3",
-                active
-                  ? "bg-background text-foreground shadow-xs"
-                  : "text-muted-foreground hover:bg-background/60 hover:text-foreground",
-              )}
-            >
-              <Icon className="size-4 shrink-0" aria-hidden />
-              {!collapsed ? <span className="truncate">{item.label}</span> : null}
-            </Link>
-          );
-        })}
-      </div>
       </div>
 
       {viewer ? (
-        <WorkspaceAccountMenu viewer={viewer} collapsed={collapsed} />
+        <WorkspaceAccountMenu
+          viewer={viewer}
+          collapsed={collapsed}
+          settingsActive={isWorkspaceNavActive(pathname, WORKSPACE_ROUTES.settings)}
+        />
       ) : null}
     </aside>
   );
