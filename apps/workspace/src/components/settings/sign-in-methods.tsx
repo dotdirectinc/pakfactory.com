@@ -3,6 +3,7 @@ import { cn } from "@pakfactory/ui/lib/utils";
 import { SettingsSection } from "@/components/settings/settings-section";
 import type { GoogleLinkStatus } from "@/lib/api/google-link";
 import { startGoogleLinkAction, unlinkGoogleAction } from "@/lib/auth/google-link-actions";
+import { googleSignInMethod } from "@/lib/auth/google-link-state";
 import { GOOGLE_LINK_FALLBACK, GOOGLE_LINK_RESULTS, SETTINGS_COPY } from "@/lib/copy/settings";
 
 type SignInMethodsProps = {
@@ -14,11 +15,13 @@ type SignInMethodsProps = {
 /** Settings → Sign-in methods: link or unlink one Google account (PLAT-132 / PLAT-133). */
 export function SignInMethods({ status, result }: SignInMethodsProps) {
   const notice = result ? (GOOGLE_LINK_RESULTS[result] ?? GOOGLE_LINK_FALLBACK) : null;
-  const description = status.linked
-    ? SETTINGS_COPY.googleLinked
-    : status.linkable
-      ? SETTINGS_COPY.googleNotLinked
-      : SETTINGS_COPY.googleNotLinkable;
+  const method = googleSignInMethod(status);
+  const description = {
+    linked: SETTINGS_COPY.googleLinked,
+    "google-only": SETTINGS_COPY.googleOnly,
+    "not-linked": SETTINGS_COPY.googleNotLinked,
+    "not-linkable": SETTINGS_COPY.googleNotLinkable,
+  }[method];
 
   return (
     <SettingsSection title={SETTINGS_COPY.signInMethodsTitle}>
@@ -36,13 +39,13 @@ export function SignInMethods({ status, result }: SignInMethodsProps) {
             <p className="font-medium text-foreground">{SETTINGS_COPY.googleLabel}</p>
             <p className="text-muted-foreground">{description}</p>
           </div>
-          {status.linked ? (
+          {method === "linked" ? (
             <form action={unlinkGoogleAction}>
               <Button type="submit" variant="outline" size="sm">
                 {SETTINGS_COPY.googleUnlink}
               </Button>
             </form>
-          ) : status.linkable ? (
+          ) : method === "not-linked" ? (
             <form action={startGoogleLinkAction}>
               <Button type="submit" variant="outline" size="sm">
                 {SETTINGS_COPY.googleLink}
