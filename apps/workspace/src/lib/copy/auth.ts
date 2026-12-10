@@ -34,4 +34,5 @@ export const LOGIN_NOTICES: Record<string, string> = {
   confirmed: "Your email is confirmed. Sign in to continue.",
   password_reset: "Your password was changed. Sign in with the new one.",
   expired: "Your session ended. Sign in again.",
+  reauth_google: "For security, sign in again, then link or unlink your Google account.",
 };
