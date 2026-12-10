@@ -84,7 +84,7 @@ async function clientIp(): Promise<string> {
 }
 
 export async function customerApi<T>(
-  method: "GET" | "POST" | "PUT",
+  method: "GET" | "POST" | "PUT" | "DELETE",
   path: string,
   options: { body?: unknown; accessToken?: string } = {},
 ): Promise<T> {

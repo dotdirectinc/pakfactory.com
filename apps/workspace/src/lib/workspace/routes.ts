@@ -11,6 +11,7 @@ export const WORKSPACE_ROUTES = {
   forgotPassword: "/forgot-password",
   resetPassword: "/reset-password",
   refresh: "/auth/refresh",
+  googleLinkCallback: "/auth/google/link/callback",
 } as const;
 
 export function requestDetailHref(id: string): string {

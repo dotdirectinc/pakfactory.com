@@ -29,4 +29,30 @@ export const SETTINGS_COPY = {
   fieldCountry: "Country",
   noCompanyAddress: "No company address added",
   noAddresses: "No shipping addresses added",
+  signInMethodsTitle: "Sign-in methods",
+  googleLabel: "Google",
+  googleLinked: "Linked. You can sign in with Google or with your password.",
+  googleNotLinked: "Not linked. Link a Google account that uses the same email address.",
+  googleNotLinkable: "Google can't be linked to this account.",
+  googleLink: "Link Google",
+  googleUnlink: "Unlink",
+} as const;
+
+/** What the buyer reads after a Google link attempt (`?google=` on Settings → Profile). */
+export const GOOGLE_LINK_RESULTS: Record<string, { tone: "success" | "error"; text: string }> = {
+  linked: { tone: "success", text: "Your Google account is linked." },
+  unlinked: { tone: "success", text: "Your Google account is unlinked." },
+  cancelled: { tone: "error", text: "Google linking was cancelled." },
+  LINK_FLOW_INVALID: { tone: "error", text: "The Google link request is invalid or has expired. Start again." },
+  GOOGLE_PROOF_REJECTED: { tone: "error", text: "Google did not confirm the account. Start again." },
+  EMAIL_MISMATCH: { tone: "error", text: "The Google account must use the same email address as your PakFactory account." },
+  GOOGLE_ACCOUNT_IN_USE: { tone: "error", text: "This Google account is already used by another PakFactory account. Contact us for help." },
+  ALREADY_LINKED: { tone: "error", text: "A Google account is already linked to your account. Unlink it first." },
+  NOT_AVAILABLE: { tone: "error", text: "Google can't be linked to this account. Contact us for help." },
+  TOO_MANY_LINK_REQUESTS: { tone: "error", text: "Too many Google link requests. Wait a few minutes and try again." },
+};
+
+export const GOOGLE_LINK_FALLBACK = {
+  tone: "error",
+  text: "Google linking is unavailable right now. Try again later.",
 } as const;
