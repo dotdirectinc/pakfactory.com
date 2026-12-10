@@ -1,5 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { finishGoogleSignIn } from "@/lib/auth/google-sign-in";
+import { finishGoogleSignIn, noteGoogleFailure, rememberCognitoLogout } from "@/lib/auth/google-sign-in";
 import { ApiError, customerApi, type CognitoTokens } from "@/lib/customer-api/client";
 import { saveTokens } from "@/lib/customer-api/session";
 import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";
@@ -8,27 +8,46 @@ import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";
  * Cognito returns here after Google (PLAT-132 / PLAT-133). Check `state`, then have Business
  * Services exchange the code with the PKCE verifier and the same callback URL. The first Google
  * sign-in creates the PakFactory user; the Workspace then shows onboarding as for any new buyer.
- * Failures go back to sign-in as a stable code only; code, state and tokens are never shown.
+ *
+ * A failed sign-in also ends Cognito's own session (its hosted-UI cookie). Otherwise Cognito
+ * reuses it on the next "Continue with Google" without going to Google, and when Business
+ * Services has deleted that Cognito user (account_exists), every retry fails with invalid_grant
+ * (seen on Dev 2026-12-10). Cognito's logout returns only to /login exactly, so the reason rides
+ * in a short-lived cookie that proxy.ts turns back into `?google=<code>`.
+ * Code, state and tokens are never shown or logged.
  */
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
-  const back = (reason: string) =>
-    NextResponse.redirect(new URL(`${WORKSPACE_ROUTES.login}?google=${encodeURIComponent(reason)}`, request.url));
+  const { pending, logout } = await finishGoogleSignIn(params.get("state"));
 
-  const pending = await finishGoogleSignIn(params.get("state"));
+  const fail = async (reason: string) => {
+    if (logout) {
+      await noteGoogleFailure(reason);
+      return NextResponse.redirect(logout);
+    }
+    return NextResponse.redirect(new URL(`${WORKSPACE_ROUTES.login}?google=${encodeURIComponent(reason)}`, request.url));
+  };
+
   // Cognito sends `error`, for example access_denied when the buyer cancels at Google.
-  if (params.get("error")) return back(params.get("error") === "access_denied" ? "cancelled" : "oauth_failed");
-  if (!pending) return back("state_mismatch");
+  const error = params.get("error");
+  if (error) {
+    console.warn(
+      JSON.stringify({ component: "workspace-auth", operation: "google-callback", error, description: params.get("error_description") }),
+    );
+    return fail(error === "access_denied" ? "cancelled" : "oauth_failed");
+  }
+  if (!pending) return fail("state_mismatch");
   const code = params.get("code");
-  if (!code) return back("oauth_failed");
+  if (!code) return fail("oauth_failed");
 
   try {
     const { tokens } = await customerApi<{ tokens: CognitoTokens }>("POST", "/customer/auth/google/exchange", {
       body: { authorizationCode: code, codeVerifier: pending.verifier, redirectUri: pending.redirectUri },
     });
     await saveTokens(tokens);
-  } catch (error) {
-    return back(error instanceof ApiError ? error.code : "oauth_failed");
+  } catch (failure) {
+    return fail(failure instanceof ApiError ? failure.code : "oauth_failed");
   }
+  await rememberCognitoLogout(logout);
   return NextResponse.redirect(new URL(pending.next, request.url));
 }
