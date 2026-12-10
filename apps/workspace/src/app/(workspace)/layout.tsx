@@ -4,6 +4,7 @@ import { OnboardingShell } from "@/components/shell/onboarding-shell";
 import { WorkspaceShell } from "@/components/shell/workspace-shell";
 import { EmptyState } from "@/components/ui/empty-state";
 import { getCurrentViewer, loadMe } from "@/lib/auth/session";
+import { screenFor } from "@/lib/workspace/status-gate";
 
 /**
  * Every workspace route needs a signed-in buyer (PLAT-122). What opens follows
@@ -15,8 +16,9 @@ export default async function WorkspaceLayout({
   children: ReactNode;
 }) {
   const [me, viewer] = await Promise.all([loadMe(), getCurrentViewer()]);
+  const screen = screenFor(me.status);
 
-  if (me.status === "REGISTRATION_INCOMPLETE") {
+  if (screen === "registration-incomplete") {
     return (
       <OnboardingShell email={viewer.email}>
         <EmptyState
@@ -27,7 +29,7 @@ export default async function WorkspaceLayout({
     );
   }
 
-  if (me.status === "PROFILE_REQUIRED") {
+  if (screen === "profile-required") {
     return (
       <OnboardingShell email={viewer.email}>
         <ProfileSetupForm />

@@ -1,4 +1,5 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { noticeCode } from "@/lib/auth/google-sign-in-core";
 
 /** Pages a signed-out visitor may open. */
 const PUBLIC_PATHS = ["/login", "/sign-up", "/verify", "/forgot-password", "/reset-password"];
@@ -22,7 +23,8 @@ export function proxy(request: NextRequest) {
   if (pathname === "/login" && notice) {
     // Read once: show it as ?google=<code>, as when no Cognito logout was needed.
     const login = new URL("/login", request.url);
-    if (/^[A-Za-z0-9_]{1,64}$/.test(notice)) login.searchParams.set("google", notice);
+    const code = noticeCode(notice);
+    if (code) login.searchParams.set("google", code);
     const response = NextResponse.redirect(login);
     response.cookies.delete({ name: GOOGLE_NOTICE, path: "/login" });
     return response;
