@@ -34,6 +34,7 @@ export const SETTINGS_COPY = {
   googleLinked: "Linked. You can sign in with Google or with your password.",
   googleNotLinked: "Not linked. Link a Google account that uses the same email address.",
   googleNotLinkable: "Google can't be linked to this account.",
+  googleOnly: "You sign in with Google. This account has no password, so Google can't be unlinked.",
   googleLink: "Link Google",
   googleUnlink: "Unlink",
 } as const;
