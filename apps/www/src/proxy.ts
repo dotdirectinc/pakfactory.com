@@ -8,6 +8,7 @@ import {
   type RedirectRow,
 } from "@pakfactory/redirects";
 import { isWwwRedirect, redirectBase } from "@/lib/redirect-surfaces";
+import { REQUEST_ID_HEADER, newRequestId } from "@/lib/observability/request-id";
 
 /**
  * CMS-redirect proxy for the www app (Next 16's renamed middleware — PROD-2157
@@ -169,7 +170,21 @@ function originLockdownRedirect(req: NextRequest): NextResponse | null {
   return null;
 }
 
+/**
+ * Every request gets a new `x-request-id` (PLAT-139), replacing any value the browser sent. It is set
+ * on the request before anything else, so `nextWithPathname` forwards it to the page, action or
+ * route (where `customerApi` sends it on to Business Services), and it is returned on every response,
+ * redirects included.
+ */
 export async function proxy(req: NextRequest): Promise<NextResponse> {
+  const requestId = newRequestId();
+  req.headers.set(REQUEST_ID_HEADER, requestId);
+  const res = await route(req);
+  res.headers.set(REQUEST_ID_HEADER, requestId);
+  return res;
+}
+
+async function route(req: NextRequest): Promise<NextResponse> {
   const lockdown = originLockdownRedirect(req);
   if (lockdown) return lockdown;
 
