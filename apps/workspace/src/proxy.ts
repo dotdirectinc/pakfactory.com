@@ -1,5 +1,6 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { noticeCode } from "@/lib/auth/google-sign-in-core";
+import { REQUEST_ID_HEADER, newRequestId } from "@/lib/observability/request-id";
 
 /** Pages a signed-out visitor may open. */
 const PUBLIC_PATHS = ["/login", "/sign-up", "/verify", "/forgot-password", "/reset-password"];
@@ -13,11 +14,21 @@ const PUBLIC_PATHS = ["/login", "/sign-up", "/verify", "/forgot-password", "/res
  *   sent to sign-in or refresh and brought back to the same page (PLAT-122).
  * - A failed Google sign-in's reason, carried across Cognito's logout in a cookie, becomes
  *   `/login?google=<code>` once.
+ * It also gives every request a new `x-request-id` (PLAT-139), replacing any value the browser sent:
+ * forwarded to the page or action (where `customerApi` sends it on to Business Services) and returned
+ * on every response, redirects included.
  */
 /** Set by /auth/callback when a Google sign-in fails and Cognito's logout sends the buyer to /login. */
 const GOOGLE_NOTICE = "pfws_google_notice";
 
 export function proxy(request: NextRequest) {
+  const requestId = newRequestId();
+  const response = route(request, requestId);
+  response.headers.set(REQUEST_ID_HEADER, requestId);
+  return response;
+}
+
+function route(request: NextRequest, requestId: string): NextResponse {
   const { pathname, search } = request.nextUrl;
   const notice = request.cookies.get(GOOGLE_NOTICE)?.value;
   if (pathname === "/login" && notice) {
@@ -38,6 +49,7 @@ export function proxy(request: NextRequest) {
   }
   const forwarded = new Headers(request.headers);
   forwarded.set("x-workspace-path", `${pathname}${search}`);
+  forwarded.set(REQUEST_ID_HEADER, requestId);
   return NextResponse.next({ request: { headers: forwarded } });
 }
 

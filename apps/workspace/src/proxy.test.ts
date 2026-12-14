@@ -43,3 +43,17 @@ test("a notice that is not a plain code is dropped, not echoed", () => {
   const response = proxy(request("/login", { pfws_google_notice: "%3Cscript%3E" }));
   assert.equal(new URL(response.headers.get("location") ?? "").searchParams.has("google"), false);
 });
+
+test("every response carries a new request ID, and pages get the same ID; a browser value is replaced", () => {
+  const forged = new NextRequest(new URL("/requests", "https://workspace.example"), {
+    headers: { cookie: "pfws_access=t", "x-request-id": "forged-by-browser-123" },
+  });
+  const response = proxy(forged);
+  const id = response.headers.get("x-request-id");
+  assert.match(id ?? "", /^[0-9a-f-]{36}$/);
+  assert.equal(response.headers.get("x-middleware-request-x-request-id"), id);
+  for (const redirect of [proxy(request("/requests")), proxy(request("/login", { pfws_google_notice: "account_exists" }))]) {
+    assert.match(redirect.headers.get("x-request-id") ?? "", /^[0-9a-f-]{36}$/);
+  }
+  assert.notEqual(proxy(request("/requests", { pfws_access: "t" })).headers.get("x-request-id"), id);
+});

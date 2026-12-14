@@ -42,6 +42,7 @@ apps/workspace/src/
 └── lib/
     ├── api/                     # Typed Business Services client + mock adapters
     ├── copy/                    # Feature copy modules (requests.ts, settings.ts)
+    ├── observability/           # PLAT-139: x-request-id, JSON log lines, browser error reports
     ├── settings/                # Zod schemas for settings/profile forms
     └── workspace/               # Route registry (routes.ts), env helpers (env.ts)
 ```
