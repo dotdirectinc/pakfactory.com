@@ -21,7 +21,7 @@ export type WorkspaceViewer = {
 
 /** The path being rendered, set by `proxy.ts`, so a redirect to sign-in can come back to it. */
 async function currentPath(): Promise<string> {
-  return (await headers()).get("x-workspace-path") ?? WORKSPACE_ROUTES.requests;
+  return (await headers()).get("x-workspace-path") ?? WORKSPACE_ROUTES.home;
 }
 
 /**

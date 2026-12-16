@@ -1,4 +1,5 @@
 import type { BuyerRequestSummary } from "@/lib/api/requests";
+import { HOME_COPY } from "@/lib/copy/home";
 import { requestDetailHref, WORKSPACE_ROUTES } from "@/lib/workspace/routes";
 import type {
   WorkspaceSearchHit,
@@ -8,6 +9,12 @@ import type {
 } from "@/lib/search/types";
 
 const WORKSPACE_PAGES: readonly WorkspaceSearchHit[] = [
+  {
+    id: "page-home",
+    title: HOME_COPY.navLabel,
+    subtitle: "Your workspace start page",
+    href: WORKSPACE_ROUTES.home,
+  },
   {
     id: "page-requests",
     title: "Your Requests",

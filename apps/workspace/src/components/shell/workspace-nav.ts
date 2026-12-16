@@ -1,4 +1,5 @@
-import { FileText, Settings, User, type LucideIcon } from "lucide-react";
+import { FileText, House, Settings, User, type LucideIcon } from "lucide-react";
+import { HOME_COPY } from "@/lib/copy/home";
 import { SETTINGS_COPY } from "@/lib/copy/settings";
 import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";
 
@@ -8,8 +9,13 @@ export type WorkspaceNavItem = {
   icon: LucideIcon;
 };
 
-/** Top-level workspace modules. Future modules (Home, Quotes, Orders, Messages) append here. */
+/** Top-level workspace modules. Future modules (Quotes, Orders, Messages) append here. */
 export const PRIMARY_NAV_ITEMS: readonly WorkspaceNavItem[] = [
+  {
+    href: WORKSPACE_ROUTES.home,
+    label: HOME_COPY.navLabel,
+    icon: House,
+  },
   {
     href: WORKSPACE_ROUTES.requests,
     label: "Requests",

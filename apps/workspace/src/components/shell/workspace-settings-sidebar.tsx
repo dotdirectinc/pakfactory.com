@@ -38,7 +38,7 @@ export function WorkspaceSettingsSidebar({
       className="hidden w-60 shrink-0 flex-col border-l border-border bg-muted px-3 py-4 text-foreground md:flex"
     >
       <Link
-        href={WORKSPACE_ROUTES.requests}
+        href={WORKSPACE_ROUTES.home}
         className="flex h-8 items-center gap-1 rounded-md px-1 text-sm font-semibold text-foreground transition-colors hover:bg-background/60"
       >
         <ChevronLeft className="size-4 text-muted-foreground" aria-hidden />

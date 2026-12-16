@@ -51,7 +51,7 @@ export function WorkspaceSidebar({
           )}
         >
         <Link
-          href={WORKSPACE_ROUTES.requests}
+          href={WORKSPACE_ROUTES.home}
           title="PakFactory Workspace"
           className="flex items-center gap-2 text-sm font-semibold tracking-tight text-foreground"
         >

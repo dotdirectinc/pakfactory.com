@@ -8,10 +8,10 @@ test("safeNext keeps relative paths with their query", () => {
 });
 
 test("safeNext falls back when empty", () => {
-  assert.equal(safeNext(undefined), WORKSPACE_ROUTES.requests);
-  assert.equal(safeNext(null), WORKSPACE_ROUTES.requests);
-  assert.equal(safeNext(""), WORKSPACE_ROUTES.requests);
-  assert.equal(safeNext(undefined, "/"), "/");
+  assert.equal(safeNext(undefined), WORKSPACE_ROUTES.home);
+  assert.equal(safeNext(null), WORKSPACE_ROUTES.home);
+  assert.equal(safeNext(""), WORKSPACE_ROUTES.home);
+  assert.equal(safeNext(undefined, "/requests"), "/requests");
 });
 
 test("safeNext rejects open redirects", () => {
@@ -25,6 +25,6 @@ test("safeNext rejects open redirects", () => {
     "javascript:alert(1)",
     "evil.example",
   ]) {
-    assert.equal(safeNext(value), WORKSPACE_ROUTES.requests, JSON.stringify(value));
+    assert.equal(safeNext(value), WORKSPACE_ROUTES.home, JSON.stringify(value));
   }
 });

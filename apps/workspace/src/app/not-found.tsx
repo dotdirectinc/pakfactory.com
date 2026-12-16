@@ -12,7 +12,7 @@ export default function NotFound() {
         description="The page you requested does not exist or is no longer available."
         action={
           <Button asChild variant="outline">
-            <Link href={WORKSPACE_ROUTES.requests}>Back to Requests</Link>
+            <Link href={WORKSPACE_ROUTES.home}>Back to Home</Link>
           </Button>
         }
       />
