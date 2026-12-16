@@ -39,6 +39,10 @@ export function safeNext(value: string | null | undefined, fallback: string = WO
 export const loginHref = (next?: string) =>
   next ? `${WORKSPACE_ROUTES.login}?next=${encodeURIComponent(next)}` : WORKSPACE_ROUTES.login;
 
+/** Sign-in with the "your session expired" notice, returning to `next`. */
+export const expiredHref = (next: string) =>
+  `${WORKSPACE_ROUTES.login}?notice=expired&next=${encodeURIComponent(next)}`;
+
 export const refreshHref = (next: string) => `${WORKSPACE_ROUTES.refresh}?next=${encodeURIComponent(next)}`;
 
 export const emailHref = (route: string, email: string) => `${route}?email=${encodeURIComponent(email)}`;

@@ -36,6 +36,7 @@ test("an expired access token is renewed before the page renders, then returns t
   const expired: Record<string, string>[] = [
     { pfws_refresh: "r" },
     { pfws_refresh: "r", pfws_access: "t" },
+    { pfws_refresh: "r", pfws_expires_at: live().pfws_expires_at },
     { pfws_refresh: "r", pfws_access: "t", pfws_expires_at: String(Date.now() + 10_000) },
   ];
   for (const cookies of expired) {
