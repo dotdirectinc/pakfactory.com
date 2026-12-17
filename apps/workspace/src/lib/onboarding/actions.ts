@@ -9,7 +9,7 @@ import {
   profileSetupSchema,
   type ProfileSetupValues,
 } from "@/lib/onboarding/schema";
-import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";
+import { safeNext } from "@/lib/workspace/routes";
 
 /** The terms version the buyer accepts with their profile (PLAT-134 `termsVersion`). */
 const TERMS_VERSION = "2026-12";
@@ -18,9 +18,13 @@ export interface ProfileSetupState {
   error?: string;
 }
 
-/** First-time profile (`PUT /customer/profile`), shown while `/customer/me` says PROFILE_REQUIRED. */
+/**
+ * First-time profile (`PUT /customer/profile`), shown while `/customer/me` says PROFILE_REQUIRED.
+ * `path` is the page the buyer opened; they land there, or on Home.
+ */
 export async function completeProfileAction(
   values: ProfileSetupValues,
+  path: string,
 ): Promise<ProfileSetupState> {
   const parsed = profileSetupSchema.parse(values);
   try {
@@ -31,7 +35,7 @@ export async function completeProfileAction(
         fullName: `${parsed.firstName} ${parsed.lastName}`.trim(),
         firstName: parsed.firstName,
         lastName: parsed.lastName,
-        phone: parsed.phone || null,
+        phone: null,
         termsVersion: TERMS_VERSION,
       },
     });
@@ -40,5 +44,5 @@ export async function completeProfileAction(
   }
   // The layout that shows this form also wraps Home: without this the browser keeps the cached form.
   revalidatePath("/", "layout");
-  redirect(WORKSPACE_ROUTES.home);
+  redirect(safeNext(path));
 }

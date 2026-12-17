@@ -8,7 +8,7 @@ Buyer-facing portal app (`@pakfactory/workspace`) under epic [PLAT-118](https://
 - **No Supabase:** `apps/workspace` must never depend on or import `@supabase/*` or `@pakfactory/supabase` (enforced by root [`eslint.config.mjs`](../../eslint.config.mjs)).
 - **Auth & Data seams:** the platform Customer API in Business Services signs buyers in on the Cognito Customer pool (`src/lib/auth/`, PLAT-122) and serves their data (`src/lib/api/`, PLAT-124 / PLAT-127). Only server code calls it (`src/lib/customer-api/`, `server-only`); tokens live in HttpOnly cookies. Set `CUSTOMER_API_BASE_URL` and `CUSTOMER_SERVER_SECRET` (see `.env.example`).
 - **Sign-in:** `(auth)` routes (`/login`, `/sign-up`, `/verify`, `/forgot-password`, `/reset-password`) use `@pakfactory/auth-ui`. `src/proxy.ts` sends visitors with no session cookie to `/login`; every `(workspace)` page checks `/customer/me` and follows its status (profile first when `PROFILE_REQUIRED`).
-- **Still mocked:** requests (`src/lib/api/requests.ts`), and the profile's industry, addresses and marketing preference (in memory per buyer; reset on restart). UI components never call `fetch()` or Cognito SDKs directly — they call typed functions in `src/lib/api/` and `src/lib/auth/` so `mock` ↔ live is a single adapter swap.
+- **Still mocked:** requests (`src/lib/api/requests.ts`), and the profile's industry, addresses and marketing preference (in memory per buyer; reset on restart). *Got it* on the linked-company banner has no endpoint: an HttpOnly cookie remembers it per buyer and company (`src/lib/api/account.ts`). UI components never call `fetch()` or Cognito SDKs directly — they call typed functions in `src/lib/api/` and `src/lib/auth/` so `mock` ↔ live is a single adapter swap.
 - **Indexing:** every deployment sends `X-Robots-Tag: noindex, nofollow` and `robots: { index: false, follow: false }`, unless it is a Vercel production deployment with `WORKSPACE_INDEXABLE=true`. The demo host (`pakfactory-com-workspace.vercel.app`) is its project's production deployment and leaves the setting unset, so it stays out of search. Set it only when the workspace launches on its real domain.
 
 ## Directory layout (ADR-005 / ADR-013 / ADR-019)
@@ -20,7 +20,7 @@ apps/workspace/src/
 ├── app/                         # Routing ONLY (page, layout, route, loading, error, not-found)
 │   ├── (workspace)/             # Authenticated buyer routes
 │   │   ├── layout.tsx           # WorkspaceShell (+ auth gate in PLAT-122)
-│   │   ├── page.tsx             # / (Home): greeting and "Start a request"
+│   │   ├── page.tsx             # / (Home): greeting, company banner and "Start a request"
 │   │   ├── requests/            # /requests, /requests/[id]
 │   │   └── settings/            # /settings -> /settings/profile
 │   │       ├── layout.tsx       # SettingsNav wrapping tab children
@@ -34,12 +34,14 @@ apps/workspace/src/
 ├── components/
 │   ├── shell/                   # App chrome (WorkspaceShell, top nav)
 │   ├── ui/                      # App-local props-only shared UI (e.g. EmptyState)
+│   ├── home/                    # Feature: Home (company banner)
 │   ├── requests/                # Feature: requests list & detail
 │   └── settings/                # Feature: Settings chrome + nested sub-features
 │       ├── settings-nav.tsx
 │       ├── settings-section.tsx
 │       └── profile/             # Profile sections & dialogs live under settings/
 └── lib/
+    ├── account/                 # The buyer's linked company: types, rules, "Got it" action
     ├── api/                     # Typed Business Services client + mock adapters
     ├── copy/                    # Feature copy modules (home.ts, requests.ts, settings.ts)
     ├── observability/           # PLAT-139: x-request-id, JSON log lines, browser error reports

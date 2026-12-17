@@ -158,10 +158,6 @@ export function ProfileView({ initialProfile }: ProfileViewProps) {
             <dd className="text-foreground">{profile.contact.phone || "—"}</dd>
           </div>
           <div>
-            <dt className="text-xs text-muted-foreground">{SETTINGS_COPY.fieldCompany}</dt>
-            <dd className="text-foreground">{profile.contact.company || "—"}</dd>
-          </div>
-          <div className="sm:col-span-2">
             <dt className="text-xs text-muted-foreground">{SETTINGS_COPY.fieldIndustry}</dt>
             <dd className="text-foreground">{profile.contact.industry || "—"}</dd>
           </div>
@@ -309,21 +305,6 @@ export function ProfileView({ initialProfile }: ProfileViewProps) {
                     <FormControl>
                       <Input {...field} />
                     </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={contactForm.control}
-                name="company"
-                render={({ field }) => (
-                  <FormItem>
-                    <FormLabel>{SETTINGS_COPY.fieldCompany}</FormLabel>
-                    <FormControl>
-                      {/* Read-only: the company is the organization PakFactory links you to (ADR-0016.5 A5.6 rev 3). */}
-                      <Input {...field} placeholder="—" readOnly disabled />
-                    </FormControl>
-                    <p className="text-xs text-muted-foreground">{SETTINGS_COPY.companyReadOnlyHint}</p>
                     <FormMessage />
                   </FormItem>
                 )}

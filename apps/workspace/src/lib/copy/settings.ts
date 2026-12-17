@@ -18,8 +18,11 @@ export const SETTINGS_COPY = {
   fieldName: "Name",
   fieldEmail: "Email",
   fieldPhone: "Phone",
-  fieldCompany: "Company",
-  companyReadOnlyHint: "Set by PakFactory. Contact your specialist to change it.",
+  yourCompanyTitle: "Your company",
+  companyNotLinked: "Not linked yet",
+  companyNotLinkedHint:
+    "PakFactory links your account to your company, usually after your first request. Questions? Ask your specialist.",
+  companyLinkedHint: "Something wrong? Tell your specialist.",
   fieldIndustry: "Industry",
   fieldLine1: "Address line 1",
   fieldLine2: "Address line 2",

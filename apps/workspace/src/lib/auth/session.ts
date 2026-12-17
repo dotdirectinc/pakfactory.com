@@ -2,6 +2,7 @@ import "server-only";
 import { cache } from "react";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
+import { companyOf, workspaceNameOf } from "@/lib/account/rules";
 import { ApiError, customerApi, type CognitoTokens, type CustomerMe } from "@/lib/customer-api/client";
 import { isRefreshRejected } from "@/lib/customer-api/errors";
 import { clearSession, readSession, saveTokens, type Session } from "@/lib/customer-api/session";
@@ -16,7 +17,10 @@ import { expiredHref, loginHref, refreshHref, WORKSPACE_ROUTES } from "@/lib/wor
 export type WorkspaceViewer = {
   name: string;
   email: string;
+  /** The company, or the buyer's name until PakFactory links one. */
   workspaceName: string;
+  workspaceInitials: string;
+  company: string | null;
   initials: string;
 };
 
@@ -88,10 +92,13 @@ export async function getCurrentViewer(): Promise<WorkspaceViewer> {
   const me = await loadMe();
   const email = me.user?.email ?? "";
   const name = me.profile?.fullName || email;
+  const workspaceName = workspaceNameOf(me);
   return {
     name,
     email,
-    workspaceName: me.organization?.name ?? me.profile?.companyName ?? "PakFactory",
+    workspaceName,
+    workspaceInitials: initialsOf(workspaceName),
+    company: companyOf(me)?.name ?? null,
     initials: initialsOf(name),
   };
 }

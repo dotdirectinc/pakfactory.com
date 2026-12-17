@@ -36,14 +36,14 @@ export function WorkspaceShell({ children, viewer }: WorkspaceShellProps) {
   return (
     <WorkspaceSearchProvider>
       <div className="flex h-dvh flex-col bg-muted text-foreground md:flex-row">
-      <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-muted px-4 md:hidden">
+      <header className="flex h-14 shrink-0 items-center justify-between gap-2 border-b border-border bg-muted px-4 md:hidden">
         <Link
           href={WORKSPACE_ROUTES.home}
-          className="text-sm font-semibold tracking-tight text-foreground"
+          className="min-w-0 truncate text-sm font-semibold tracking-tight text-foreground"
         >
-          PakFactory
+          {viewer?.workspaceName ?? "PakFactory"}
         </Link>
-        <nav aria-label="Workspace navigation" className="flex items-center gap-2">
+        <nav aria-label="Workspace navigation" className="flex shrink-0 items-center gap-1">
           {[...PRIMARY_NAV_ITEMS, ...FOOTER_NAV_ITEMS].map((item) => {
             const active = isWorkspaceNavActive(pathname, item.href);
             return (
@@ -52,7 +52,7 @@ export function WorkspaceShell({ children, viewer }: WorkspaceShellProps) {
                 href={item.href}
                 aria-current={active ? "page" : undefined}
                 className={cn(
-                  "rounded-md px-3 py-1.5 text-xs font-medium transition-colors",
+                  "rounded-md px-2 py-1.5 text-xs font-medium transition-colors",
                   active
                     ? "bg-background text-foreground shadow-xs"
                     : "text-muted-foreground hover:text-foreground",

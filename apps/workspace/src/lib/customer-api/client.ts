@@ -54,7 +54,8 @@ export interface CustomerMe {
   status: CustomerStatus;
   user: { id: string; email: string | null } | null;
   profile: CustomerProfile | null;
-  organization: { id: string; name: string } | null;
+  /** `city` is not returned yet (PLAT-222 known gap); the screens show it once it is. */
+  organization: { id: string; name: string; city?: string | null } | null;
   roles: { code: string; name: string }[];
   permissions: string[];
 }

@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from "react";
 import Image from "next/image";
+import { usePathname } from "next/navigation";
 import { ArrowRight, Pencil } from "lucide-react";
 import { useWatch } from "react-hook-form";
 import { Button } from "@pakfactory/ui/components/button";
@@ -16,6 +17,7 @@ import {
 } from "@pakfactory/ui/components/form";
 import { Input } from "@pakfactory/ui/components/input";
 import { AUTH_LINKS } from "@/lib/copy/auth";
+import { ONBOARDING_COPY } from "@/lib/copy/onboarding";
 import { useZodForm } from "@/lib/forms/use-zod-form";
 import { completeProfileAction } from "@/lib/onboarding/actions";
 import {
@@ -31,17 +33,18 @@ function initialsFrom(firstName: string, lastName: string): string {
 
 /**
  * The first-time profile a new buyer completes before the workspace opens (PLAT-134).
- * Only the person: the company is asked when they submit a request (ADR-0016.5 A5.6).
+ * Only the person: the company is asked when they submit a request (ADR-0016.5 A5.6), and the
+ * phone can be added later in Profile.
  */
 export function ProfileSetupForm() {
   const [serverError, setServerError] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const path = usePathname();
 
   const form = useZodForm(profileSetupSchema, {
     defaultValues: {
       firstName: "",
       lastName: "",
-      phone: "",
       acceptTerms: false,
     },
   });
@@ -56,7 +59,7 @@ export function ProfileSetupForm() {
   function onSubmit(values: ProfileSetupValues) {
     setServerError(null);
     startTransition(async () => {
-      const result = await completeProfileAction(values);
+      const result = await completeProfileAction(values, path);
       if (result?.error) {
         setServerError(result.error);
       }
@@ -96,10 +99,10 @@ export function ProfileSetupForm() {
         </div>
         <div className="flex flex-col gap-2">
           <h1 className="text-2xl font-semibold tracking-tight">
-            Customize your profile
+            {ONBOARDING_COPY.title}
           </h1>
           <p className="text-sm text-muted-foreground">
-            This is how you&apos;ll appear in PakFactory
+            {ONBOARDING_COPY.subtitle}
           </p>
         </div>
       </div>
@@ -147,20 +150,6 @@ export function ProfileSetupForm() {
               )}
             />
           </div>
-
-          <FormField
-            control={form.control}
-            name="phone"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Phone (optional)</FormLabel>
-                <FormControl>
-                  <Input type="tel" autoComplete="tel" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
           </div>
 
           <div className="flex flex-col gap-4 pt-2">
@@ -213,7 +202,7 @@ export function ProfileSetupForm() {
             ) : null}
 
             <Button type="submit" size="lg" className="w-full" disabled={pending}>
-              {pending ? "Saving…" : "Continue"}
+              {pending ? ONBOARDING_COPY.saving : ONBOARDING_COPY.submit}
               {pending ? null : <ArrowRight className="size-4" />}
             </Button>
           </div>

@@ -29,6 +29,8 @@ export function WorkspaceSidebar({
   viewer,
 }: WorkspaceSidebarProps) {
   const { setOpen } = useWorkspaceSearch();
+  // The company, or the buyer's name until PakFactory links one (PLAT-221).
+  const workspaceName = viewer?.workspaceName ?? "PakFactory";
 
   return (
     <aside
@@ -52,13 +54,13 @@ export function WorkspaceSidebar({
         >
         <Link
           href={WORKSPACE_ROUTES.home}
-          title="PakFactory Workspace"
-          className="flex items-center gap-2 text-sm font-semibold tracking-tight text-foreground"
+          title={workspaceName}
+          className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-tight text-foreground"
         >
           <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-background text-xs font-bold text-foreground shadow-xs">
-            PF
+            {viewer?.workspaceInitials ?? "PF"}
           </span>
-          {!collapsed ? <span>PakFactory</span> : null}
+          {!collapsed ? <span className="truncate">{workspaceName}</span> : null}
         </Link>
 
         {!lockedCollapsed && !collapsed ? (
@@ -66,7 +68,7 @@ export function WorkspaceSidebar({
             type="button"
             onClick={onToggleCollapse}
             aria-label="Collapse sidebar"
-            className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground"
+            className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground"
           >
             <PanelLeftClose className="size-4" aria-hidden />
           </button>

@@ -63,7 +63,7 @@ export function WorkspaceAccountMenu({
                   {viewer.name}
                 </p>
                 <p className="truncate text-[11px] text-muted-foreground">
-                  {viewer.workspaceName}
+                  {viewer.company ?? viewer.email}
                 </p>
               </div>
             ) : null}
@@ -91,7 +91,7 @@ export function WorkspaceAccountMenu({
       <DropdownMenuContent side="top" align="start" className="w-64">
         <DropdownMenuLabel className="flex items-center gap-2 py-2">
           <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-bold text-foreground">
-            PF
+            {viewer.workspaceInitials}
           </span>
           <span className="truncate text-sm font-semibold text-foreground">
             {viewer.workspaceName}
