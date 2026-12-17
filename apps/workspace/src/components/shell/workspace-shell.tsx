@@ -38,7 +38,7 @@ export function WorkspaceShell({ children, viewer }: WorkspaceShellProps) {
       <div className="flex h-dvh flex-col bg-muted text-foreground md:flex-row">
       <header className="flex h-14 shrink-0 items-center justify-between border-b border-border bg-muted px-4 md:hidden">
         <Link
-          href={WORKSPACE_ROUTES.requests}
+          href={WORKSPACE_ROUTES.home}
           className="text-sm font-semibold tracking-tight text-foreground"
         >
           PakFactory

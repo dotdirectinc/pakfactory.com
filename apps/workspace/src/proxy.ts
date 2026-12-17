@@ -1,15 +1,18 @@
 import { NextResponse, type NextRequest } from "next/server";
 import { noticeCode } from "@/lib/auth/google-sign-in-core";
 import { REQUEST_ID_HEADER, newRequestId } from "@/lib/observability/request-id";
+import { refreshHref } from "@/lib/workspace/routes";
 
 /** Pages a signed-out visitor may open. */
 const PUBLIC_PATHS = ["/login", "/sign-up", "/verify", "/forgot-password", "/reset-password"];
 
 /**
- * Three jobs, none of them authorization (`lib/auth/session.ts` checks the session with the
+ * Four jobs, none of them authorization (`lib/auth/session.ts` checks the session with the
  * API on every page):
  * - A visitor with no session cookie at all goes straight to sign-in with a real 307, instead
  *   of the page starting to stream and redirecting from inside it.
+ * - An expired access token is renewed before the page renders. A redirect from inside the page
+ *   leaves an in-app click on an empty page (PLAT-229).
  * - Every page gets the requested path as `x-workspace-path`, so an expired session can be
  *   sent to sign-in or refresh and brought back to the same page (PLAT-122).
  * - A failed Google sign-in's reason, carried across Cognito's logout in a cookie, becomes
@@ -26,6 +29,12 @@ export function proxy(request: NextRequest) {
   const response = route(request, requestId);
   response.headers.set(REQUEST_ID_HEADER, requestId);
   return response;
+}
+
+/** Same rule as `readSession().expired`: no access token, or under 30 seconds left. */
+function accessExpired(request: NextRequest): boolean {
+  const expiresAt = Number(request.cookies.get("pfws_expires_at")?.value) || 0;
+  return !request.cookies.get("pfws_access")?.value || expiresAt <= Date.now() + 30_000;
 }
 
 function route(request: NextRequest, requestId: string): NextResponse {
@@ -46,6 +55,10 @@ function route(request: NextRequest, requestId: string): NextResponse {
     const login = new URL("/login", request.url);
     if (pathname !== "/") login.searchParams.set("next", `${pathname}${search}`);
     return NextResponse.redirect(login);
+  }
+  // Only page loads: redirecting a server action (POST) would lose what the buyer submitted.
+  if (!isPublic && request.method === "GET" && accessExpired(request)) {
+    return NextResponse.redirect(new URL(refreshHref(`${pathname}${search}`), request.url));
   }
   const forwarded = new Headers(request.headers);
   forwarded.set("x-workspace-path", `${pathname}${search}`);

@@ -20,6 +20,7 @@ apps/workspace/src/
 ├── app/                         # Routing ONLY (page, layout, route, loading, error, not-found)
 │   ├── (workspace)/             # Authenticated buyer routes
 │   │   ├── layout.tsx           # WorkspaceShell (+ auth gate in PLAT-122)
+│   │   ├── page.tsx             # / (Home): greeting and "Start a request"
 │   │   ├── requests/            # /requests, /requests/[id]
 │   │   └── settings/            # /settings -> /settings/profile
 │   │       ├── layout.tsx       # SettingsNav wrapping tab children
@@ -29,8 +30,7 @@ apps/workspace/src/
 │   ├── layout.tsx               # Root layout (Geist, globals.css, non-prod noindex)
 │   ├── loading.tsx              # App-level loading boundary
 │   ├── error.tsx                # App-level error boundary
-│   ├── not-found.tsx            # App-level 404 boundary
-│   └── page.tsx                 # Redirects to /requests
+│   └── not-found.tsx            # App-level 404 boundary
 ├── components/
 │   ├── shell/                   # App chrome (WorkspaceShell, top nav)
 │   ├── ui/                      # App-local props-only shared UI (e.g. EmptyState)
@@ -41,7 +41,7 @@ apps/workspace/src/
 │       └── profile/             # Profile sections & dialogs live under settings/
 └── lib/
     ├── api/                     # Typed Business Services client + mock adapters
-    ├── copy/                    # Feature copy modules (requests.ts, settings.ts)
+    ├── copy/                    # Feature copy modules (home.ts, requests.ts, settings.ts)
     ├── observability/           # PLAT-139: x-request-id, JSON log lines, browser error reports
     ├── settings/                # Zod schemas for settings/profile forms
     └── workspace/               # Route registry (routes.ts), env helpers (env.ts)

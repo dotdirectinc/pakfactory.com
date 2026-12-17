@@ -15,6 +15,12 @@ export const WORKSPACE_ROUTES = {
   googleLinkCallback: "/auth/google/link/callback",
 } as const;
 
+/** Pages on the PakFactory website (another host). */
+export const WEBSITE_ROUTES = {
+  // The new website's request form. It is on staging until launch; then https://pakfactory.com/request.
+  request: "https://staging.pakfactory.com/request",
+} as const;
+
 export function requestDetailHref(id: string): string {
   return `${WORKSPACE_ROUTES.requests}/${id}`;
 }
@@ -23,7 +29,7 @@ export function requestDetailHref(id: string): string {
  * A relative, single-slash path, or the fallback. Rejects open redirects: `//host` and `/\host`
  * (browsers treat a backslash like a slash), and control characters browsers strip before parsing.
  */
-export function safeNext(value: string | null | undefined, fallback: string = WORKSPACE_ROUTES.requests): string {
+export function safeNext(value: string | null | undefined, fallback: string = WORKSPACE_ROUTES.home): string {
   if (!value) return fallback;
   if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return fallback;
   // eslint-disable-next-line no-control-regex
@@ -32,6 +38,10 @@ export function safeNext(value: string | null | undefined, fallback: string = WO
 
 export const loginHref = (next?: string) =>
   next ? `${WORKSPACE_ROUTES.login}?next=${encodeURIComponent(next)}` : WORKSPACE_ROUTES.login;
+
+/** Sign-in with the "your session expired" notice, returning to `next`. */
+export const expiredHref = (next: string) =>
+  `${WORKSPACE_ROUTES.login}?notice=expired&next=${encodeURIComponent(next)}`;
 
 export const refreshHref = (next: string) => `${WORKSPACE_ROUTES.refresh}?next=${encodeURIComponent(next)}`;
 

@@ -1,5 +1,6 @@
 "use server";
 
+import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { messageFor } from "@/lib/auth/messages";
 import { accessToken } from "@/lib/auth/session";
@@ -37,5 +38,7 @@ export async function completeProfileAction(
   } catch (error) {
     return { error: messageFor(error).message };
   }
+  // The layout that shows this form also wraps Home: without this the browser keeps the cached form.
+  revalidatePath("/", "layout");
   redirect(WORKSPACE_ROUTES.home);
 }

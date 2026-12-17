@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { apiErrorFrom, pickClientIp } from "./errors";
+import { ApiError, apiErrorFrom, isRefreshRejected, pickClientIp } from "./errors";
 
 test("apiErrorFrom reads code, then reason, then error", () => {
   assert.equal(apiErrorFrom(400, { code: "code_invalid", message: "x" }).code, "code_invalid");
@@ -39,4 +39,11 @@ test("pickClientIp never sends anything but one plain address", () => {
   assert.equal(pickClientIp("203.0.113.7:443", null), "127.0.0.1");
   assert.equal(pickClientIp("<script>", null), "127.0.0.1");
   assert.equal(pickClientIp(null, null), "127.0.0.1");
+});
+
+test("only a refused refresh token ends the session, not a temporary failure", () => {
+  assert.equal(isRefreshRejected(new ApiError(401, "refresh_invalid", "x")), true);
+  assert.equal(isRefreshRejected(new ApiError(400, "http_400", "x")), true);
+  for (const status of [403, 429, 500, 503]) assert.equal(isRefreshRejected(new ApiError(status, `http_${status}`, "x")), false);
+  assert.equal(isRefreshRejected(new TypeError("fetch failed")), false);
 });

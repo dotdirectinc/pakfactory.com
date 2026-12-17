@@ -120,15 +120,16 @@ export function WorkspaceAccountMenu({
           </div>
         </div>
 
+        {/* No prefetch: with an expired token it would renew the session while the buyer logs out. */}
         <DropdownMenuItem asChild>
-          <Link href={WORKSPACE_ROUTES.settingsProfile}>
+          <Link href={WORKSPACE_ROUTES.settingsProfile} prefetch={false}>
             <User className="size-4" aria-hidden />
             Profile
           </Link>
         </DropdownMenuItem>
 
         <DropdownMenuItem asChild>
-          <Link href={WORKSPACE_ROUTES.settings}>
+          <Link href={WORKSPACE_ROUTES.settings} prefetch={false}>
             <Settings className="size-4" aria-hidden />
             {SETTINGS_COPY.title}
           </Link>

@@ -25,6 +25,11 @@ export function apiErrorFrom(status: number, body: Record<string, unknown> | und
   return new ApiError(status, code, message);
 }
 
+/** True when the refresh token itself is refused. A timeout, 429 or 5xx is temporary: keep the session. */
+export function isRefreshRejected(error: unknown): boolean {
+  return error instanceof ApiError && (error.code === "refresh_invalid" || error.status === 400 || error.status === 401);
+}
+
 const IPV4 = /^(\d{1,3})(\.\d{1,3}){3}$/;
 const IPV6 = /^[0-9a-f:]+$/i;
 
