@@ -1,5 +1,5 @@
 import { notFound } from "next/navigation";
-import { RequestDetailView } from "@/components/requests/request-detail-view";
+import { RequestDetailView } from "@/components/requests";
 import { getRequest } from "@/lib/api/requests";
 
 export const metadata = {

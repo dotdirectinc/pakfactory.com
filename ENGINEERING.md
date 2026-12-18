@@ -103,7 +103,7 @@ Reconciliation folklore (“keys must be array index”, “memo always helps”
 
 **Applies to:** `apps/blog` layers; **ADR-013** reuse doctrine applies across apps. `apps/www` folder migration to ADR-008 is deferred — still follow props-only / no cross-feature fork when composing.
 
-**History (do not merge files):** [ADR-005](docs/adr/0005-component-organization.md) → [008](docs/adr/0008-component-archetype-grouping.md) → [011](docs/adr/0011-component-feature-layer-hybrid.md) → [013](docs/adr/0013-shared-core-vs-feature-composition.md); [007](docs/adr/0007-inline-single-route-page-views.md). Index: [`docs/adr/README.md`](docs/adr/README.md).
+**History (do not merge files):** [ADR-005](docs/adr/0005-component-organization.md) → [008](docs/adr/0008-component-archetype-grouping.md) → [011](docs/adr/0011-component-feature-layer-hybrid.md) → [013](docs/adr/0013-shared-core-vs-feature-composition.md) → [029](docs/adr/0029-feature-barrel-exports.md) (`www`/`admin`/`workspace` feature barrels); [007](docs/adr/0007-inline-single-route-page-views.md). Index: [`docs/adr/README.md`](docs/adr/README.md).
 
 ### Placement (first match wins — ADR-008)
 

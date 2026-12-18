@@ -1,6 +1,6 @@
 import { Button } from "@pakfactory/ui/components/button";
 import { cn } from "@pakfactory/ui/lib/utils";
-import { SettingsSection } from "@/components/settings/settings-section";
+import { SettingsSection } from "@/components/settings";
 import type { GoogleLinkStatus } from "@/lib/api/google-link";
 import { startGoogleLinkAction, unlinkGoogleAction } from "@/lib/auth/google-link-actions";
 import { googleSignInMethod } from "@/lib/auth/google-link-state";

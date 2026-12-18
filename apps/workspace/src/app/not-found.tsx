@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Button } from "@pakfactory/ui/components/button";
-import { WorkspaceShell } from "@/components/shell/workspace-shell";
-import { EmptyState } from "@/components/ui/empty-state";
+import { WorkspaceShell } from "@/components/shell";
+import { EmptyState } from "@/components/ui";
 import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";
 
 export default function NotFound() {

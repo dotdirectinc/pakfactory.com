@@ -1,5 +1,5 @@
-import { EmptyState } from "@/components/ui/empty-state";
-import { RequestList } from "@/components/requests/request-list";
+import { EmptyState } from "@/components/ui";
+import { RequestList } from "@/components/requests";
 import { listRequests } from "@/lib/api/requests";
 import { REQUESTS_COPY } from "@/lib/copy/requests";
 

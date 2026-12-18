@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { parseClientErrorReport, sameOrigin } from "./client-error";
+import { devLogApiResponse, isApiDebugEnabled, redactApiBody } from "./dev-api-log";
 import { logLine } from "./log";
 import { isRequestId, newRequestId, routeTemplate } from "./request-id";
 
@@ -53,4 +54,45 @@ test("client error reports are accepted from this site only", () => {
     assert.equal(sameOrigin("https://evil.example", "pakfactory-com-workspace.vercel.app"), false);
     assert.equal(sameOrigin(null, "pakfactory-com-workspace.vercel.app"), false);
     assert.equal(sameOrigin("not a url", "x"), false);
+});
+
+const DEBUG_ON = { NODE_ENV: "development", WORKSPACE_DEBUG_API: "1" };
+
+test("API debug logging is on only in local development with the flag", () => {
+    assert.equal(isApiDebugEnabled(DEBUG_ON), true);
+    assert.equal(isApiDebugEnabled({ NODE_ENV: "development" }), false);
+    assert.equal(isApiDebugEnabled({ ...DEBUG_ON, WORKSPACE_DEBUG_API: "true" }), false);
+    assert.equal(isApiDebugEnabled({ ...DEBUG_ON, NODE_ENV: "production" }), false);
+    assert.equal(isApiDebugEnabled({ ...DEBUG_ON, VERCEL_ENV: "production" }), false);
+});
+
+test("API debug bodies hide tokens, passwords and codes at any depth", () => {
+    assert.deepEqual(
+        redactApiBody({
+            status: "ACTIVE",
+            tokens: { accessToken: "a", idToken: "i", refreshToken: "r", expiresIn: 3600 },
+            items: [{ code: "123456", name: "x" }],
+            password: "p",
+            user: null,
+        }),
+        {
+            status: "ACTIVE",
+            tokens: { accessToken: "[REDACTED]", idToken: "[REDACTED]", refreshToken: "[REDACTED]", expiresIn: 3600 },
+            items: [{ code: "[REDACTED]", name: "x" }],
+            password: "[REDACTED]",
+            user: null,
+        },
+    );
+    assert.equal(redactApiBody(undefined), undefined);
+});
+
+test("API debug logging prints nothing when off", (t) => {
+    const log = t.mock.method(console, "log", () => {});
+    devLogApiResponse("GET", "/customer/me", 200, { status: "ACTIVE" }, { NODE_ENV: "development" });
+    assert.equal(log.mock.callCount(), 0);
+    devLogApiResponse("GET", "/customer/me", 200, { accessToken: "secret-value" }, DEBUG_ON);
+    assert.equal(log.mock.callCount(), 1);
+    const printed = String(log.mock.calls[0]?.arguments[0]);
+    assert.match(printed, /^\[api\] GET \/customer\/me -> 200/);
+    assert.equal(printed.includes("secret-value"), false);
 });

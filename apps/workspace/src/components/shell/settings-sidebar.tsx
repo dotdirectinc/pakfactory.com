@@ -6,13 +6,13 @@ import { ChevronLeft, Search } from "lucide-react";
 import { Input } from "@pakfactory/ui/components/input";
 import { cn } from "@pakfactory/ui/lib/utils";
 import {
-  isWorkspaceNavActive,
+  isNavActive,
   SETTINGS_NAV_ITEMS,
-} from "@/components/shell/workspace-nav";
+} from "./nav";
 import { SETTINGS_COPY } from "@/lib/copy/settings";
 import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";
 
-type WorkspaceSettingsSidebarProps = {
+type SettingsSidebarProps = {
   pathname: string;
 };
 
@@ -20,9 +20,9 @@ type WorkspaceSettingsSidebarProps = {
  * Panel 2 in the 3-panel Settings layout.
  * Uses existing bg-muted / border-border / bg-background tokens.
  */
-export function WorkspaceSettingsSidebar({
+export function SettingsSidebar({
   pathname,
-}: WorkspaceSettingsSidebarProps) {
+}: SettingsSidebarProps) {
   const [query, setQuery] = useState("");
   const needle = query.trim().toLowerCase();
 
@@ -63,7 +63,7 @@ export function WorkspaceSettingsSidebar({
       <nav className="mt-4 flex flex-1 flex-col gap-1">
         {items.map((item) => {
           const Icon = item.icon;
-          const active = isWorkspaceNavActive(pathname, item.href);
+          const active = isNavActive(pathname, item.href);
           return (
             <Link
               key={item.href}

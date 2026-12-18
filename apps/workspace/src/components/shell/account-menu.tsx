@@ -17,7 +17,7 @@ import type { WorkspaceViewer } from "@/lib/auth/session";
 import { SETTINGS_COPY } from "@/lib/copy/settings";
 import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";
 
-type WorkspaceAccountMenuProps = {
+type AccountMenuProps = {
   viewer: WorkspaceViewer;
   collapsed: boolean;
   /** True when the current route is inside /settings/*, so the gear shows its active state. */
@@ -30,11 +30,11 @@ type WorkspaceAccountMenuProps = {
  * Settings stays reachable from the dropdown.
  * Wired to src/lib/auth/actions.ts so PLAT-122 only swaps the Cognito adapter.
  */
-export function WorkspaceAccountMenu({
+export function AccountMenu({
   viewer,
   collapsed,
   settingsActive,
-}: WorkspaceAccountMenuProps) {
+}: AccountMenuProps) {
   return (
     <DropdownMenu>
       <div className="flex w-full shrink-0 items-center bg-foreground/[0.05]">
@@ -63,7 +63,7 @@ export function WorkspaceAccountMenu({
                   {viewer.name}
                 </p>
                 <p className="truncate text-[11px] text-muted-foreground">
-                  {viewer.workspaceName}
+                  {viewer.company ?? viewer.email}
                 </p>
               </div>
             ) : null}
@@ -91,7 +91,7 @@ export function WorkspaceAccountMenu({
       <DropdownMenuContent side="top" align="start" className="w-64">
         <DropdownMenuLabel className="flex items-center gap-2 py-2">
           <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-muted text-xs font-bold text-foreground">
-            PF
+            {viewer.workspaceInitials}
           </span>
           <span className="truncate text-sm font-semibold text-foreground">
             {viewer.workspaceName}

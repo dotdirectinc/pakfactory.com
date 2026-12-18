@@ -1,9 +1,8 @@
 "use client";
 
-import { useState, useTransition } from "react";
 import Image from "next/image";
 import { ArrowRight, Pencil } from "lucide-react";
-import { useWatch } from "react-hook-form";
+import { useWatch, type UseFormReturn } from "react-hook-form";
 import { Button } from "@pakfactory/ui/components/button";
 import { Checkbox } from "@pakfactory/ui/components/checkbox";
 import {
@@ -16,12 +15,8 @@ import {
 } from "@pakfactory/ui/components/form";
 import { Input } from "@pakfactory/ui/components/input";
 import { AUTH_LINKS } from "@/lib/copy/auth";
-import { useZodForm } from "@/lib/forms/use-zod-form";
-import { completeProfileAction } from "@/lib/onboarding/actions";
-import {
-  profileSetupSchema,
-  type ProfileSetupValues,
-} from "@/lib/onboarding/schema";
+import { ONBOARDING_COPY } from "@/lib/copy/onboarding";
+import type { ProfileSetupValues } from "@/lib/onboarding/schema";
 
 function initialsFrom(firstName: string, lastName: string): string {
   const first = firstName.trim().charAt(0);
@@ -29,39 +24,23 @@ function initialsFrom(firstName: string, lastName: string): string {
   return `${first}${last}`.toUpperCase();
 }
 
+type PersonStepProps = {
+  form: UseFormReturn<ProfileSetupValues>;
+  askCompany: boolean;
+  pending: boolean;
+  error: string | null;
+  onSubmit: (values: ProfileSetupValues) => void;
+};
+
 /**
- * The first-time profile a new buyer completes before the workspace opens (PLAT-134).
- * Only the person: the company is asked when they submit a request (ADR-0016.5 A5.6).
+ * Step 1 of set-up: the person (and optional company name). No API calls — the controller submits.
  */
-export function ProfileSetupForm() {
-  const [serverError, setServerError] = useState<string | null>(null);
-  const [pending, startTransition] = useTransition();
-
-  const form = useZodForm(profileSetupSchema, {
-    defaultValues: {
-      firstName: "",
-      lastName: "",
-      phone: "",
-      acceptTerms: false,
-    },
-  });
-
-  const [firstName = "", lastName = ""] = useWatch({
+export function PersonStep({ form, askCompany, pending, error, onSubmit }: PersonStepProps) {
+  const [firstName = "", lastName = "", noCompany = false] = useWatch({
     control: form.control,
-    name: ["firstName", "lastName"],
+    name: ["firstName", "lastName", "noCompany"],
   });
-
   const initials = initialsFrom(firstName, lastName);
-
-  function onSubmit(values: ProfileSetupValues) {
-    setServerError(null);
-    startTransition(async () => {
-      const result = await completeProfileAction(values);
-      if (result?.error) {
-        setServerError(result.error);
-      }
-    });
-  }
 
   return (
     <section className="flex w-full flex-col gap-6">
@@ -95,72 +74,87 @@ export function ProfileSetupForm() {
           </span>
         </div>
         <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">
-            Customize your profile
-          </h1>
-          <p className="text-sm text-muted-foreground">
-            This is how you&apos;ll appear in PakFactory
-          </p>
+          <h1 className="text-2xl font-semibold tracking-tight">{ONBOARDING_COPY.title}</h1>
+          <p className="text-sm text-muted-foreground">{ONBOARDING_COPY.subtitle}</p>
         </div>
       </div>
 
       <Form {...form}>
-        <form
-          onSubmit={form.handleSubmit(onSubmit)}
-          noValidate
-          className="flex flex-col gap-6"
-        >
+        <form onSubmit={form.handleSubmit(onSubmit)} noValidate className="flex flex-col gap-6">
           <div className="flex flex-col gap-4">
             <div className="grid items-start gap-4 sm:grid-cols-2">
-            <FormField
-              control={form.control}
-              name="firstName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>First name</FormLabel>
-                  <FormControl>
-                    <Input
-                      autoComplete="given-name"
-                      maxLength={100}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-            <FormField
-              control={form.control}
-              name="lastName"
-              render={({ field }) => (
-                <FormItem>
-                  <FormLabel>Last name</FormLabel>
-                  <FormControl>
-                    <Input
-                      autoComplete="family-name"
-                      maxLength={100}
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
-          </div>
+              <FormField
+                control={form.control}
+                name="firstName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>First name</FormLabel>
+                    <FormControl>
+                      <Input autoComplete="given-name" maxLength={100} {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+              <FormField
+                control={form.control}
+                name="lastName"
+                render={({ field }) => (
+                  <FormItem>
+                    <FormLabel>Last name</FormLabel>
+                    <FormControl>
+                      <Input autoComplete="family-name" maxLength={100} {...field} />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </div>
 
-          <FormField
-            control={form.control}
-            name="phone"
-            render={({ field }) => (
-              <FormItem>
-                <FormLabel>Phone (optional)</FormLabel>
-                <FormControl>
-                  <Input type="tel" autoComplete="tel" {...field} />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+            {askCompany ? (
+              <FormField
+                control={form.control}
+                name="companyName"
+                render={({ field }) => (
+                  <FormItem>
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <FormLabel>{ONBOARDING_COPY.company}</FormLabel>
+                      <FormField
+                        control={form.control}
+                        name="noCompany"
+                        render={({ field: noCompanyField }) => (
+                          <FormItem className="flex items-center gap-2">
+                            <FormControl>
+                              <Checkbox
+                                checked={noCompanyField.value}
+                                onCheckedChange={(checked) => {
+                                  noCompanyField.onChange(checked === true);
+                                  form.clearErrors("companyName");
+                                }}
+                              />
+                            </FormControl>
+                            <FormLabel className="text-xs font-normal text-muted-foreground">
+                              {ONBOARDING_COPY.noCompany}
+                            </FormLabel>
+                          </FormItem>
+                        )}
+                      />
+                    </div>
+                    <FormControl>
+                      {/* A name typed before the tick is hidden, not lost: it comes back when they untick. */}
+                      <Input
+                        autoComplete="organization"
+                        maxLength={200}
+                        {...field}
+                        value={noCompany ? "" : field.value}
+                        disabled={noCompany}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            ) : null}
           </div>
 
           <div className="flex flex-col gap-4 pt-2">
@@ -173,9 +167,7 @@ export function ProfileSetupForm() {
                     <FormControl>
                       <Checkbox
                         checked={field.value}
-                        onCheckedChange={(checked) =>
-                          field.onChange(checked === true)
-                        }
+                        onCheckedChange={(checked) => field.onChange(checked === true)}
                         className="mt-1"
                       />
                     </FormControl>
@@ -206,14 +198,14 @@ export function ProfileSetupForm() {
               )}
             />
 
-            {serverError ? (
+            {error ? (
               <p role="alert" className="text-sm text-destructive">
-                {serverError}
+                {error}
               </p>
             ) : null}
 
             <Button type="submit" size="lg" className="w-full" disabled={pending}>
-              {pending ? "Saving…" : "Continue"}
+              {pending ? ONBOARDING_COPY.saving : noCompany ? ONBOARDING_COPY.submit : ONBOARDING_COPY.next}
               {pending ? null : <ArrowRight className="size-4" />}
             </Button>
           </div>

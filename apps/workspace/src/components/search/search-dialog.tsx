@@ -12,7 +12,7 @@ import {
 } from "@pakfactory/ui/components/dialog";
 import { Input } from "@pakfactory/ui/components/input";
 import { cn } from "@pakfactory/ui/lib/utils";
-import { useWorkspaceSearch } from "@/components/search/workspace-search-provider";
+import { useSearch } from "./search-provider";
 import type {
   WorkspaceSearchResponse,
   WorkspaceSearchScope,
@@ -24,9 +24,9 @@ const SCOPES: readonly { id: WorkspaceSearchScope; label: string }[] = [
   { id: "pages", label: "Pages" },
 ];
 
-export function WorkspaceSearchDialog() {
+export function SearchDialog() {
   const { open, setOpen, query, setQuery, scope, setScope } =
-    useWorkspaceSearch();
+    useSearch();
   const [data, setData] = useState<WorkspaceSearchResponse | null>(null);
   const [loading, setLoading] = useState(false);
 

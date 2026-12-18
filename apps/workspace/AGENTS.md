@@ -4,11 +4,12 @@ Buyer-facing portal app (`@pakfactory/workspace`) under epic [PLAT-118](https://
 
 ## Stack & boundaries
 
-- **Next.js 16** (App Router), **React 19**, **Tailwind 4**, **TypeScript strict**, port **3005**. PR base: `www-new-release`.
+- **Next.js 16** (App Router), **React 19**, **Tailwind 4**, **TypeScript strict**, port **3005**. PR base: `workspace`.
 - **No Supabase:** `apps/workspace` must never depend on or import `@supabase/*` or `@pakfactory/supabase` (enforced by root [`eslint.config.mjs`](../../eslint.config.mjs)).
 - **Auth & Data seams:** the platform Customer API in Business Services signs buyers in on the Cognito Customer pool (`src/lib/auth/`, PLAT-122) and serves their data (`src/lib/api/`, PLAT-124 / PLAT-127). Only server code calls it (`src/lib/customer-api/`, `server-only`); tokens live in HttpOnly cookies. Set `CUSTOMER_API_BASE_URL` and `CUSTOMER_SERVER_SECRET` (see `.env.example`).
-- **Sign-in:** `(auth)` routes (`/login`, `/sign-up`, `/verify`, `/forgot-password`, `/reset-password`) use `@pakfactory/auth-ui`. `src/proxy.ts` sends visitors with no session cookie to `/login`; every `(workspace)` page checks `/customer/me` and follows its status (profile first when `PROFILE_REQUIRED`).
-- **Still mocked:** requests (`src/lib/api/requests.ts`), and the profile's industry, addresses and marketing preference (in memory per buyer; reset on restart). UI components never call `fetch()` or Cognito SDKs directly — they call typed functions in `src/lib/api/` and `src/lib/auth/` so `mock` ↔ live is a single adapter swap.
+- **Sign-in:** `(auth)` routes (`/login`, `/sign-up`, `/verify`, `/forgot-password`, `/reset-password`) use `@pakfactory/auth-ui`. `src/proxy.ts` sends visitors with no session cookie to `/login`; every `(workspace)` page checks `/customer/me` and redirects to `/onboarding` when status is `PROFILE_REQUIRED` or `REGISTRATION_INCOMPLETE`.
+- **Still mocked:** requests (`src/lib/api/requests.ts`), and the profile's industry, addresses and marketing preference (in memory per buyer; reset on restart). *Got it* on the linked-company banner has no endpoint: an HttpOnly cookie remembers it per buyer and company (`src/lib/api/account.ts`). UI components never call `fetch()` or Cognito SDKs directly — they call typed functions in `src/lib/api/` and `src/lib/auth/` so `mock` ↔ live is a single adapter swap.
+- **Company step in set-up (PLAT-215, mock):** `/onboarding` asks for the company, then *join* or *create*, only when `NODE_ENV=development` (`isCompanyStepEnabled` in `src/lib/api/company.ts`). The Organization API does not exist yet, so requests live in memory and nothing is sent. Production shows the person step only. An email at `pakfactory.com` or `example.org` has an example match; any other has none.
 - **Indexing:** every deployment sends `X-Robots-Tag: noindex, nofollow` and `robots: { index: false, follow: false }`, unless it is a Vercel production deployment with `WORKSPACE_INDEXABLE=true`. The demo host (`pakfactory-com-workspace.vercel.app`) is its project's production deployment and leaves the setting unset, so it stays out of search. Set it only when the workspace launches on its real domain.
 
 ## Directory layout (ADR-005 / ADR-013 / ADR-019)
@@ -18,12 +19,16 @@ Buyer-facing portal app (`@pakfactory/workspace`) under epic [PLAT-118](https://
 ```text
 apps/workspace/src/
 ├── app/                         # Routing ONLY (page, layout, route, loading, error, not-found)
+│   ├── (auth)/                  # Signed-out: /login, /sign-up, …
+│   ├── (onboarding)/            # Signed-in set-up (no WorkspaceShell)
+│   │   ├── layout.tsx           # Session gate only
+│   │   └── onboarding/page.tsx  # /onboarding — person then company steps
 │   ├── (workspace)/             # Authenticated buyer routes
-│   │   ├── layout.tsx           # WorkspaceShell (+ auth gate in PLAT-122)
-│   │   ├── page.tsx             # / (Home): greeting and "Start a request"
+│   │   ├── layout.tsx           # WorkspaceShell; redirects to /onboarding when profile required
+│   │   ├── page.tsx             # / (Home): greeting, company banner and "Start a request"
 │   │   ├── requests/            # /requests, /requests/[id]
 │   │   └── settings/            # /settings -> /settings/profile
-│   │       ├── layout.tsx       # SettingsNav wrapping tab children
+│   │       ├── layout.tsx       # Settings page heading wrapping tab children
 │   │       ├── page.tsx         # Redirects to /settings/profile
 │   │       └── profile/page.tsx
 │   ├── health/route.ts          # GET /health -> 200 ok
@@ -32,16 +37,23 @@ apps/workspace/src/
 │   ├── error.tsx                # App-level error boundary
 │   └── not-found.tsx            # App-level 404 boundary
 ├── components/
-│   ├── shell/                   # App chrome (WorkspaceShell, top nav)
+│   ├── shell/                   # App chrome (WorkspaceShell, OnboardingShell, Sidebar, SettingsSidebar, AccountMenu, nav)
+│   ├── search/                  # Command bar (SearchProvider, SearchDialog)
 │   ├── ui/                      # App-local props-only shared UI (e.g. EmptyState)
+│   ├── home/                    # Feature: Home (company banner)
+│   ├── onboarding/              # Feature: set-up steps
+│   │   ├── onboarding-flow.tsx     # Controller: step state + shell
+│   │   ├── person-step.tsx         # Step 1
+│   │   └── company-step.tsx        # Step 2
 │   ├── requests/                # Feature: requests list & detail
 │   └── settings/                # Feature: Settings chrome + nested sub-features
-│       ├── settings-nav.tsx
 │       ├── settings-section.tsx
-│       └── profile/             # Profile sections & dialogs live under settings/
+│       └── profile/             # Profile page sections: ProfileView, CompanyCard, SignInMethods
 └── lib/
+    ├── account/                 # The buyer's linked company: types, rules, "Got it" action
     ├── api/                     # Typed Business Services client + mock adapters
     ├── copy/                    # Feature copy modules (home.ts, requests.ts, settings.ts)
+    ├── onboarding/              # Schema + server actions for /onboarding
     ├── observability/           # PLAT-139: x-request-id, JSON log lines, browser error reports
     ├── settings/                # Zod schemas for settings/profile forms
     └── workspace/               # Route registry (routes.ts), env helpers (env.ts)
@@ -57,7 +69,7 @@ apps/workspace/src/
 
 - **Shells:**
   - Signed-out (`(auth)`): `AuthSplitLayout` (`@pakfactory/auth-ui`).
-  - Blocking account gates (`PROFILE_REQUIRED`, `REGISTRATION_INCOMPLETE`): `OnboardingShell` (`src/components/shell/onboarding-shell.tsx`) — centered, no sidebar, always includes `Sign out`.
+  - Blocking set-up (`/onboarding`): `OnboardingShell` (`src/components/shell/onboarding-shell.tsx`) — centered, no sidebar, always includes `Sign out`. `(workspace)/layout` redirects here when status requires it.
   - Authenticated workspace (`SH1`–`SH5`): `WorkspaceShell` (`src/components/shell/workspace-shell.tsx`) — left nav, account menu, command bar, announcement bar, and future `SH5` in-app coach marks.
   - Detail pages (`R1`): compose inside `WorkspaceShell`, never replace it.
 - **RSC-first:** Server Components by default (`page.tsx` fetches via `src/lib/api/`); add `'use client'` only at interactive leaves (forms, dialogs, nav active state).
@@ -65,7 +77,28 @@ apps/workspace/src/
 - **Forms:** every workspace form uses a `zod` schema in `src/lib/<feature>/` (composing shared fields from `src/lib/forms/fields.ts` when applicable) + `useZodForm` (`src/lib/forms/use-zod-form.ts`) + `@pakfactory/ui` Form kit. Server actions parse the same schema before calling the API.
 - **Styling:** `@pakfactory/ui` tokens and 8pt spacing (`gap-2`, `gap-4`, `gap-6`; `gap-1` for tight pairs only).
 - **Dates:** format via `@pakfactory/utilities/date-time` or `<LocalTime>` from `@pakfactory/ui/components/local-time`.
-- **Naming (ADR-005 D5):** 1:1 kebab-case file to PascalCase export (`request-list.tsx` ↔ `RequestList`).
+- **Naming (ADR-005 D5):** 1:1 kebab-case file to PascalCase export (`request-list.tsx` ↔ `RequestList`). No `workspace-` / `Workspace` prefix on components inside this app (`Sidebar`, `SearchDialog`); the one exception is `WorkspaceShell`, the pair of `OnboardingShell`.
+- **Barrels ([ADR-029](../../docs/adr/0029-feature-barrel-exports.md)):** each folder under `src/components/<feature>/` exposes an `index.ts` barrel for its public exports. External callers import from `@/components/<feature>`; same-folder imports stay relative (`./foo`). Never mix `"use client"` and `server-only` in a barrel, and do not barrel `src/lib/api/`.
+
+## Local preview — set-up form
+
+To open `/onboarding` while signed in as a buyer who is past `PROFILE_REQUIRED`, set in `apps/workspace/.env.local`:
+
+```env
+WORKSPACE_LOCAL_ONBOARDING=form
+```
+
+Active only when `NODE_ENV=development`, the flag is exactly `form`, and `VERCEL_ENV` is not `production`. Restart `pnpm dev:workspace`, then open http://localhost:3005 (workspace routes redirect to `/onboarding`). The session and Customer API stay real. Remove the line and restart to return to Home and Requests. Logic: [`src/lib/auth/dev-bypass.ts`](src/lib/auth/dev-bypass.ts).
+
+## Local debug — API responses
+
+Customer API calls run on the server, so the browser Network tab never shows their responses. To print each one in the dev terminal, set in `apps/workspace/.env.local`:
+
+```env
+WORKSPACE_DEBUG_API=1
+```
+
+Restart `pnpm dev:workspace`. Every call through `customerApi()` prints `[api] <METHOD> <path> -> <status>` and the JSON body in that terminal; tokens, passwords and codes show as `[REDACTED]`. Active only when `NODE_ENV=development`, the flag is exactly `1`, and `VERCEL_ENV` is not `production`. Remove the line and restart to turn it off. Logic: [`src/lib/observability/dev-api-log.ts`](src/lib/observability/dev-api-log.ts).
 
 ## Local dev & verification
 

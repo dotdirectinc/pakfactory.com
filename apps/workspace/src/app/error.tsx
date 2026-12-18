@@ -2,8 +2,8 @@
 
 import { useEffect } from "react";
 import { Button } from "@pakfactory/ui/components/button";
-import { WorkspaceShell } from "@/components/shell/workspace-shell";
-import { EmptyState } from "@/components/ui/empty-state";
+import { WorkspaceShell } from "@/components/shell";
+import { EmptyState } from "@/components/ui";
 import { reportClientError } from "@/lib/observability/client-error";
 
 type ErrorPageProps = {

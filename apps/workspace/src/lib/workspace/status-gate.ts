@@ -21,3 +21,11 @@ export function screenFor(status: CustomerStatus): StatusScreen {
       return "workspace";
   }
 }
+
+/**
+ * Whether the workspace layout should send the buyer to `/onboarding`.
+ * `localPreview` is the development-only form flag (PLAT-230 / local preview).
+ */
+export function needsOnboardingScreen(screen: StatusScreen, localPreview = false): boolean {
+  return screen === "registration-incomplete" || screen === "profile-required" || localPreview;
+}

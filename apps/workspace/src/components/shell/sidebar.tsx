@@ -4,15 +4,15 @@ import Link from "next/link";
 import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { cn } from "@pakfactory/ui/lib/utils";
 import {
-  isWorkspaceNavActive,
+  isNavActive,
   PRIMARY_NAV_ITEMS,
-} from "@/components/shell/workspace-nav";
-import { WorkspaceAccountMenu } from "@/components/shell/workspace-account-menu";
-import { useWorkspaceSearch } from "@/components/search/workspace-search-provider";
+} from "./nav";
+import { AccountMenu } from "./account-menu";
+import { useSearch } from "@/components/search";
 import type { WorkspaceViewer } from "@/lib/auth/session";
 import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";
 
-type WorkspaceSidebarProps = {
+type SidebarProps = {
   pathname: string;
   collapsed: boolean;
   /** True when inside /settings/*, where Panel 1 stays locked in icon-rail mode. */
@@ -21,14 +21,16 @@ type WorkspaceSidebarProps = {
   viewer?: WorkspaceViewer;
 };
 
-export function WorkspaceSidebar({
+export function Sidebar({
   pathname,
   collapsed,
   lockedCollapsed,
   onToggleCollapse,
   viewer,
-}: WorkspaceSidebarProps) {
-  const { setOpen } = useWorkspaceSearch();
+}: SidebarProps) {
+  const { setOpen } = useSearch();
+  // The company, or the buyer's name until PakFactory links one (PLAT-221).
+  const workspaceName = viewer?.workspaceName ?? "PakFactory";
 
   return (
     <aside
@@ -52,13 +54,13 @@ export function WorkspaceSidebar({
         >
         <Link
           href={WORKSPACE_ROUTES.home}
-          title="PakFactory Workspace"
-          className="flex items-center gap-2 text-sm font-semibold tracking-tight text-foreground"
+          title={workspaceName}
+          className="flex min-w-0 items-center gap-2 text-sm font-semibold tracking-tight text-foreground"
         >
           <span className="flex size-7 shrink-0 items-center justify-center rounded-md bg-background text-xs font-bold text-foreground shadow-xs">
-            PF
+            {viewer?.workspaceInitials ?? "PF"}
           </span>
-          {!collapsed ? <span>PakFactory</span> : null}
+          {!collapsed ? <span className="truncate">{workspaceName}</span> : null}
         </Link>
 
         {!lockedCollapsed && !collapsed ? (
@@ -66,7 +68,7 @@ export function WorkspaceSidebar({
             type="button"
             onClick={onToggleCollapse}
             aria-label="Collapse sidebar"
-            className="rounded-md p-1 text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground"
+            className="shrink-0 rounded-md p-1 text-muted-foreground transition-colors hover:bg-background/60 hover:text-foreground"
           >
             <PanelLeftClose className="size-4" aria-hidden />
           </button>
@@ -113,7 +115,7 @@ export function WorkspaceSidebar({
       >
         {PRIMARY_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
-          const active = isWorkspaceNavActive(pathname, item.href);
+          const active = isNavActive(pathname, item.href);
           return (
             <Link
               key={item.href}
@@ -138,10 +140,10 @@ export function WorkspaceSidebar({
       </div>
 
       {viewer ? (
-        <WorkspaceAccountMenu
+        <AccountMenu
           viewer={viewer}
           collapsed={collapsed}
-          settingsActive={isWorkspaceNavActive(pathname, WORKSPACE_ROUTES.settings)}
+          settingsActive={isNavActive(pathname, WORKSPACE_ROUTES.settings)}
         />
       ) : null}
     </aside>
