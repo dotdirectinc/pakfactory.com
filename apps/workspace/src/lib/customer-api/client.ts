@@ -51,12 +51,19 @@ export type CustomerStatus =
   | "ONBOARDING_PENDING"
   | "ACTIVE";
 
+export interface CustomerPreferences {
+  /** The organization whose "You're part of …" banner the buyer dismissed (PLAT-221). */
+  companyLinkSeenOrganizationId: string | null;
+}
+
 export interface CustomerMe {
   status: CustomerStatus;
   user: { id: string; email: string | null } | null;
   profile: CustomerProfile | null;
   /** `city` is not returned yet (PLAT-222 known gap); the screens show it once it is. */
   organization: { id: string; name: string; city?: string | null } | null;
+  /** Not returned yet (PLAT-307); until it is, the Workspace keeps these in cookies. */
+  preferences?: CustomerPreferences;
   roles: { code: string; name: string }[];
   permissions: string[];
 }

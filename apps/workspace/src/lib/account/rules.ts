@@ -8,6 +8,25 @@ export function companyOf(me: Pick<CustomerMe, "organization">): BuyerCompany | 
   return { id, name, city: city?.trim() || null };
 }
 
+/** The cookie value for "Got it": per buyer and company, so a shared browser or a new company shows the banner again. */
+export function companyLinkSeenKey(me: Pick<CustomerMe, "user">, companyId: string): string {
+  return `${me.user?.id ?? ""}:${companyId}`;
+}
+
+/**
+ * Whether the buyer dismissed the linked banner for their current company. The API value wins
+ * when `/customer/me` returns `preferences` (PLAT-307); until then, the cookie decides.
+ */
+export function linkSeenFrom(
+  me: Pick<CustomerMe, "organization" | "user" | "preferences">,
+  cookieValue: string | undefined,
+): boolean {
+  const company = companyOf(me);
+  if (!company) return false;
+  if (me.preferences) return me.preferences.companyLinkSeenOrganizationId === company.id;
+  return cookieValue === companyLinkSeenKey(me, company.id);
+}
+
 export function companyNotice({ company, companyRequest, linkSeen }: BuyerAccount): CompanyNotice {
   if (!company) return companyRequest?.status ?? "not-linked";
   return linkSeen ? null : "linked";

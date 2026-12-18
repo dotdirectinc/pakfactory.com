@@ -6,7 +6,7 @@ import type { CompanyChoice, CompanyMatch } from "@/lib/account/types";
 import { setNoCompanyPreference } from "@/lib/api/account";
 import { findCompanyMatch, requestToCreateCompany, requestToJoinCompany } from "@/lib/api/company";
 import { messageFor } from "@/lib/auth/messages";
-import { accessToken, loadMe } from "@/lib/auth/session";
+import { accessToken } from "@/lib/auth/session";
 import { customerApi } from "@/lib/customer-api/client";
 import {
   profileSetupSchema,
@@ -48,8 +48,7 @@ export async function completeProfileAction(
         fullName: `${parsed.firstName} ${parsed.lastName}`.trim(),
         firstName: parsed.firstName,
         lastName: parsed.lastName,
-        // Not asked during set-up: the buyer adds it in Profile. One that is there already stays.
-        phone: (await loadMe()).profile?.phone ?? null,
+        phone: parsed.phone || null,
         termsVersion: TERMS_VERSION,
       },
     });

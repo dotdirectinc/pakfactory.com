@@ -7,9 +7,9 @@ Buyer-facing portal app (`@pakfactory/workspace`) under epic [PLAT-118](https://
 - **Next.js 16** (App Router), **React 19**, **Tailwind 4**, **TypeScript strict**, port **3005**. PR base: `workspace`.
 - **No Supabase:** `apps/workspace` must never depend on or import `@supabase/*` or `@pakfactory/supabase` (enforced by root [`eslint.config.mjs`](../../eslint.config.mjs)).
 - **Auth & Data seams:** the platform Customer API in Business Services signs buyers in on the Cognito Customer pool (`src/lib/auth/`, PLAT-122) and serves their data (`src/lib/api/`, PLAT-124 / PLAT-127). Only server code calls it (`src/lib/customer-api/`, `server-only`); tokens live in HttpOnly cookies. Set `CUSTOMER_API_BASE_URL` and `CUSTOMER_SERVER_SECRET` (see `.env.example`).
-- **Sign-in:** `(auth)` routes (`/login`, `/sign-up`, `/verify`, `/forgot-password`, `/reset-password`) use `@pakfactory/auth-ui`. `src/proxy.ts` sends visitors with no session cookie to `/login`; every `(workspace)` page checks `/customer/me` and redirects to `/onboarding` when status is `PROFILE_REQUIRED` or `REGISTRATION_INCOMPLETE`.
-- **Still mocked:** requests (`src/lib/api/requests.ts`), and the profile's industry, addresses and marketing preference (in memory per buyer; reset on restart). *Got it* on the linked-company banner has no endpoint: an HttpOnly cookie remembers it per buyer and company (`src/lib/api/account.ts`). UI components never call `fetch()` or Cognito SDKs directly — they call typed functions in `src/lib/api/` and `src/lib/auth/` so `mock` ↔ live is a single adapter swap.
-- **Company step in set-up (PLAT-215, mock):** `/onboarding` asks for the company, then *join* or *create*, only when `NODE_ENV=development` (`isCompanyStepEnabled` in `src/lib/api/company.ts`). The Organization API does not exist yet, so requests live in memory and nothing is sent. Production shows the person step only. An email at `pakfactory.com` or `example.org` has an example match; any other has none.
+- **Sign-in:** `(auth)` routes (`/login`, `/sign-up`, `/verify`, `/forgot-password`, `/reset-password`) use `@pakfactory/auth-ui`. `src/proxy.ts` sends visitors with no session cookie to `/login`; every `(workspace)` page checks `/customer/me` and, when status is `PROFILE_REQUIRED` or `REGISTRATION_INCOMPLETE`, shows the set-up screen in place on the same URL (PLAT-219), so the deep link is kept. Old `/onboarding?next=` links redirect to `next`.
+- **Still mocked:** requests (`src/lib/api/requests.ts`), and the profile's industry, addresses and marketing preference (in memory per buyer; reset on restart). *Got it* on the linked-company banner is saved by the API once `/customer/me` returns `preferences` (PLAT-307); until then an HttpOnly cookie remembers it per buyer and company (`src/lib/api/account.ts`, rule `linkSeenFrom`). UI components never call `fetch()` or Cognito SDKs directly — they call typed functions in `src/lib/api/` and `src/lib/auth/` so `mock` ↔ live is a single adapter swap.
+- **Company step in set-up (PLAT-215, mock):** the set-up form asks for the company, then *join* or *create*, only when `NODE_ENV=development` (`isCompanyStepEnabled` in `src/lib/api/company.ts`). The Organization API does not exist yet, so requests live in memory and nothing is sent. Production shows the person step only. An email at `pakfactory.com` or `example.org` has an example match; any other has none.
 - **Indexing:** every deployment sends `X-Robots-Tag: noindex, nofollow` and `robots: { index: false, follow: false }`, unless it is a Vercel production deployment with `WORKSPACE_INDEXABLE=true`. The demo host (`pakfactory-com-workspace.vercel.app`) is its project's production deployment and leaves the setting unset, so it stays out of search. Set it only when the workspace launches on its real domain.
 
 ## Directory layout (ADR-005 / ADR-013 / ADR-019)
@@ -20,17 +20,15 @@ Buyer-facing portal app (`@pakfactory/workspace`) under epic [PLAT-118](https://
 apps/workspace/src/
 ├── app/                         # Routing ONLY (page, layout, route, loading, error, not-found)
 │   ├── (auth)/                  # Signed-out: /login, /sign-up, …
-│   ├── (onboarding)/            # Signed-in set-up (no WorkspaceShell)
-│   │   ├── layout.tsx           # Session gate only
-│   │   └── onboarding/page.tsx  # /onboarding — person then company steps
 │   ├── (workspace)/             # Authenticated buyer routes
-│   │   ├── layout.tsx           # WorkspaceShell; redirects to /onboarding when profile required
+│   │   ├── layout.tsx           # WorkspaceShell; or the set-up screen in place when status requires it
 │   │   ├── page.tsx             # / (Home): greeting, company banner and "Start a request"
 │   │   ├── requests/            # /requests, /requests/[id]
 │   │   └── settings/            # /settings -> /settings/profile
 │   │       ├── layout.tsx       # Settings page heading wrapping tab children
 │   │       ├── page.tsx         # Redirects to /settings/profile
 │   │       └── profile/page.tsx
+│   ├── onboarding/page.tsx      # Old /onboarding?next= links: redirects to next
 │   ├── health/route.ts          # GET /health -> 200 ok
 │   ├── layout.tsx               # Root layout (Geist, globals.css, non-prod noindex)
 │   ├── loading.tsx              # App-level loading boundary
@@ -53,7 +51,7 @@ apps/workspace/src/
     ├── account/                 # The buyer's linked company: types, rules, "Got it" action
     ├── api/                     # Typed Business Services client + mock adapters
     ├── copy/                    # Feature copy modules (home.ts, requests.ts, settings.ts)
-    ├── onboarding/              # Schema + server actions for /onboarding
+    ├── onboarding/              # Schema + server actions for the set-up form
     ├── observability/           # PLAT-139: x-request-id, JSON log lines, browser error reports
     ├── settings/                # Zod schemas for settings/profile forms
     └── workspace/               # Route registry (routes.ts), env helpers (env.ts)
@@ -69,7 +67,7 @@ apps/workspace/src/
 
 - **Shells:**
   - Signed-out (`(auth)`): `AuthSplitLayout` (`@pakfactory/auth-ui`).
-  - Blocking set-up (`/onboarding`): `OnboardingShell` (`src/components/shell/onboarding-shell.tsx`) — centered, no sidebar, always includes `Sign out`. `(workspace)/layout` redirects here when status requires it.
+  - Blocking set-up: `OnboardingShell` (`src/components/shell/onboarding-shell.tsx`) — centered, no sidebar, always includes `Sign out`. `(workspace)/layout` renders it in place of `WorkspaceShell` when status requires it; there is no separate route.
   - Authenticated workspace (`SH1`–`SH5`): `WorkspaceShell` (`src/components/shell/workspace-shell.tsx`) — left nav, account menu, command bar, announcement bar, and future `SH5` in-app coach marks.
   - Detail pages (`R1`): compose inside `WorkspaceShell`, never replace it.
 - **RSC-first:** Server Components by default (`page.tsx` fetches via `src/lib/api/`); add `'use client'` only at interactive leaves (forms, dialogs, nav active state).
@@ -82,13 +80,13 @@ apps/workspace/src/
 
 ## Local preview — set-up form
 
-To open `/onboarding` while signed in as a buyer who is past `PROFILE_REQUIRED`, set in `apps/workspace/.env.local`:
+To see the set-up form while signed in as a buyer who is past `PROFILE_REQUIRED`, set in `apps/workspace/.env.local`:
 
 ```env
 WORKSPACE_LOCAL_ONBOARDING=form
 ```
 
-Active only when `NODE_ENV=development`, the flag is exactly `form`, and `VERCEL_ENV` is not `production`. Restart `pnpm dev:workspace`, then open http://localhost:3005 (workspace routes redirect to `/onboarding`). The session and Customer API stay real. Remove the line and restart to return to Home and Requests. Logic: [`src/lib/auth/dev-bypass.ts`](src/lib/auth/dev-bypass.ts).
+Active only when `NODE_ENV=development`, the flag is exactly `form`, and `VERCEL_ENV` is not `production`. Restart `pnpm dev:workspace`, then open http://localhost:3005 (every workspace route shows the form in place). The session and Customer API stay real. Remove the line and restart to return to Home and Requests. Logic: [`src/lib/auth/dev-bypass.ts`](src/lib/auth/dev-bypass.ts).
 
 ## Local debug — API responses
 

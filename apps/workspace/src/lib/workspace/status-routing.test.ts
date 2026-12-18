@@ -1,66 +1,56 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CustomerStatus } from "@/lib/customer-api/client";
-import { onboardingHref, WORKSPACE_ROUTES } from "./routes";
-import { needsOnboardingScreen, screenFor } from "./status-gate";
+import { safeNext } from "./routes";
+import { needsOnboardingScreen, screenFor, type StatusScreen } from "./status-gate";
 
-/** What the workspace layout does: status (+ local preview) → `/onboarding?next=` or stay. */
-function workspaceOnboardingRedirect(
+/**
+ * What the workspace layout renders for a status (+ local preview), on the URL the buyer opened:
+ * the gate screen in place, or the page. `path` is where a save lands (PLAT-219).
+ */
+function workspaceScreen(
   status: CustomerStatus,
   currentPath: string,
   localPreview = false,
-): string | null {
-  if (!needsOnboardingScreen(screenFor(status), localPreview)) return null;
-  return onboardingHref(currentPath);
+): { screen: StatusScreen | "page"; path: string } {
+  const screen = screenFor(status);
+  const path = safeNext(currentPath);
+  if (!needsOnboardingScreen(screen, localPreview)) return { screen: "page", path };
+  return { screen: screen === "workspace" ? "profile-required" : screen, path };
 }
 
-// PLAT-230: each /customer/me status maps to the expected screen and redirect.
+// PLAT-230 / PLAT-219: each /customer/me status maps to the expected screen, without a redirect.
 
-test("PROFILE_REQUIRED sends the buyer to /onboarding and keeps the deep link", () => {
-  assert.equal(screenFor("PROFILE_REQUIRED"), "profile-required");
-  assert.equal(
-    workspaceOnboardingRedirect("PROFILE_REQUIRED", "/requests?page=2"),
-    "/onboarding?next=%2Frequests%3Fpage%3D2",
-  );
-  assert.equal(
-    workspaceOnboardingRedirect("PROFILE_REQUIRED", "/settings/profile"),
-    "/onboarding?next=%2Fsettings%2Fprofile",
-  );
+test("PROFILE_REQUIRED shows the form in place and keeps the deep link", () => {
+  assert.deepEqual(workspaceScreen("PROFILE_REQUIRED", "/requests?page=2"), {
+    screen: "profile-required",
+    path: "/requests?page=2",
+  });
+  assert.deepEqual(workspaceScreen("PROFILE_REQUIRED", "/settings/profile"), {
+    screen: "profile-required",
+    path: "/settings/profile",
+  });
 });
 
-test("REGISTRATION_INCOMPLETE also goes to /onboarding", () => {
-  assert.equal(screenFor("REGISTRATION_INCOMPLETE"), "registration-incomplete");
-  assert.equal(
-    workspaceOnboardingRedirect("REGISTRATION_INCOMPLETE", "/"),
-    WORKSPACE_ROUTES.onboarding,
-  );
+test("REGISTRATION_INCOMPLETE shows the finishing-sign-up screen in place", () => {
+  assert.deepEqual(workspaceScreen("REGISTRATION_INCOMPLETE", "/"), {
+    screen: "registration-incomplete",
+    path: "/",
+  });
 });
 
-test("ONBOARDING_PENDING and ACTIVE stay in the workspace", () => {
+test("ONBOARDING_PENDING and ACTIVE open the page", () => {
   for (const status of ["ONBOARDING_PENDING", "ACTIVE"] as const) {
-    assert.equal(screenFor(status), "workspace");
-    assert.equal(workspaceOnboardingRedirect(status, "/requests"), null);
+    assert.deepEqual(workspaceScreen(status, "/requests"), { screen: "page", path: "/requests" });
   }
 });
 
-test("local preview forces /onboarding even when the account is already active", () => {
-  assert.equal(
-    workspaceOnboardingRedirect("ACTIVE", "/requests", true),
-    "/onboarding?next=%2Frequests",
-  );
-  assert.equal(
-    workspaceOnboardingRedirect("ONBOARDING_PENDING", "/", true),
-    WORKSPACE_ROUTES.onboarding,
-  );
+test("local preview shows the form even when the account is already active", () => {
+  assert.equal(workspaceScreen("ACTIVE", "/requests", true).screen, "profile-required");
+  assert.equal(workspaceScreen("ONBOARDING_PENDING", "/", true).screen, "profile-required");
 });
 
-test("a deep link that is already /onboarding does not nest next=", () => {
-  assert.equal(
-    workspaceOnboardingRedirect("PROFILE_REQUIRED", "/onboarding"),
-    WORKSPACE_ROUTES.onboarding,
-  );
-  assert.equal(
-    workspaceOnboardingRedirect("PROFILE_REQUIRED", "/onboarding?next=/requests"),
-    WORKSPACE_ROUTES.onboarding,
-  );
+test("an unsafe current path saves back to Home", () => {
+  assert.equal(workspaceScreen("PROFILE_REQUIRED", "//evil.example").path, "/");
+  assert.equal(workspaceScreen("PROFILE_REQUIRED", "/onboarding?next=/requests").path, "/");
 });

@@ -6,6 +6,7 @@ export const ONBOARDING_COPY = {
   saving: "Saving…",
   next: "Continue",
   back: "Back",
+  phone: "Phone (optional)",
   company: "Company name",
   noCompany: "I don’t have a company",
   matchTitle: "Is this your company?",
