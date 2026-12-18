@@ -17,13 +17,13 @@ type OnboardingFlowProps = {
   email: string;
   askCompany: boolean;
   initialValues: ProfileSetupValues;
-  /** Safe return path after save, or empty for Home. */
+  /** The safe path the form shows on; the buyer stays there after save. */
   next: string;
 };
 
 /**
  * Controller for first-time set-up (PLAT-134): person step, then optional company step.
- * `next` is where the buyer returns after save (from `/onboarding?next=`), never the current path.
+ * Shown in place by the workspace layout (PLAT-219), so `next` is the page the buyer opened.
  */
 export function OnboardingFlow({ email, askCompany, initialValues, next }: OnboardingFlowProps) {
   const [serverError, setServerError] = useState<string | null>(null);

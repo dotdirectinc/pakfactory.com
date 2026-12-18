@@ -31,18 +31,10 @@ function isOnboardingPath(value: string): boolean {
   return path === WORKSPACE_ROUTES.onboarding || path.startsWith(`${WORKSPACE_ROUTES.onboarding}/`);
 }
 
-/** The set-up form, optionally returning to `next` after save. */
-export function onboardingHref(next?: string | null): string {
-  if (!next || isOnboardingPath(next)) return WORKSPACE_ROUTES.onboarding;
-  const safe = safeNext(next);
-  if (safe === WORKSPACE_ROUTES.home) return WORKSPACE_ROUTES.onboarding;
-  return `${WORKSPACE_ROUTES.onboarding}?next=${encodeURIComponent(safe)}`;
-}
-
 /**
  * A relative, single-slash path, or the fallback. Rejects open redirects: `//host` and `/\host`
  * (browsers treat a backslash like a slash), and control characters browsers strip before parsing.
- * Also rejects `/onboarding`, so a finished save never returns to the form.
+ * Also rejects `/onboarding` (old set-up links redirect from there), so it never redirects to itself.
  */
 export function safeNext(value: string | null | undefined, fallback: string = WORKSPACE_ROUTES.home): string {
   if (!value) return fallback;

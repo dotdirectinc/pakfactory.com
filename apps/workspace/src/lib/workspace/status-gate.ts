@@ -23,7 +23,7 @@ export function screenFor(status: CustomerStatus): StatusScreen {
 }
 
 /**
- * Whether the workspace layout should send the buyer to `/onboarding`.
+ * Whether the workspace layout shows a set-up screen in place of the page (PLAT-219).
  * `localPreview` is the development-only form flag (PLAT-230 / local preview).
  */
 export function needsOnboardingScreen(screen: StatusScreen, localPreview = false): boolean {
