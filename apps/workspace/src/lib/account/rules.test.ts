@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CustomerMe } from "@/lib/customer-api/client";
-import { companyNotice, companyOf, matchAtDomain, workspaceNameOf } from "./rules";
+import { companyLinkSeenKey, companyNotice, companyOf, linkSeenFrom, matchAtDomain, workspaceNameOf } from "./rules";
 
 const unlinked: CustomerMe = {
   status: "ONBOARDING_PENDING",
@@ -37,6 +37,24 @@ test("linked: the notice shows once, and the header shows the company", () => {
   assert.equal(companyNotice({ companyRequest: null, company, linkSeen: false }), "linked");
   assert.equal(companyNotice({ companyRequest: null, company, linkSeen: true }), null);
   assert.equal(workspaceNameOf(linked), "Acme Candles");
+});
+
+test("Got it: the cookie decides until the API returns preferences", () => {
+  const cookie = companyLinkSeenKey(linked, "org-1");
+  assert.equal(cookie, "1:org-1");
+  assert.equal(linkSeenFrom(linked, cookie), true);
+  assert.equal(linkSeenFrom(linked, undefined), false);
+  assert.equal(linkSeenFrom(linked, "2:org-1"), false, "another buyer on the same browser");
+  assert.equal(linkSeenFrom({ ...linked, organization: { id: "org-2", name: "Other" } }, cookie), false, "a new company");
+  assert.equal(linkSeenFrom(unlinked, cookie), false);
+});
+
+test("Got it: the API value wins when /customer/me returns preferences (PLAT-307)", () => {
+  const seen = { ...linked, preferences: { companyLinkSeenOrganizationId: "org-1" } };
+  const notSeen = { ...linked, preferences: { companyLinkSeenOrganizationId: null } };
+  assert.equal(linkSeenFrom(seen, undefined), true, "on another device, without the cookie");
+  assert.equal(linkSeenFrom(notSeen, companyLinkSeenKey(linked, "org-1")), false, "an old cookie is ignored");
+  assert.equal(linkSeenFrom({ ...seen, organization: { id: "org-2", name: "Other" } }, undefined), false);
 });
 
 test("the company follows the organization, whatever the account status says", () => {
