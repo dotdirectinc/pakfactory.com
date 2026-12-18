@@ -33,7 +33,7 @@ type PersonStepProps = {
 };
 
 /**
- * Step 1 of set-up: the person (and optional company name). No API calls — the controller submits.
+ * Step 1 of set-up: the person, an optional phone (and optional company name). No API calls — the controller submits.
  */
 export function PersonStep({ form, askCompany, pending, error, onSubmit }: PersonStepProps) {
   const [firstName = "", lastName = "", noCompany = false] = useWatch({
@@ -110,6 +110,20 @@ export function PersonStep({ form, askCompany, pending, error, onSubmit }: Perso
                 )}
               />
             </div>
+
+            <FormField
+              control={form.control}
+              name="phone"
+              render={({ field }) => (
+                <FormItem>
+                  <FormLabel>{ONBOARDING_COPY.phone}</FormLabel>
+                  <FormControl>
+                    <Input type="tel" autoComplete="tel" maxLength={30} {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
 
             {askCompany ? (
               <FormField

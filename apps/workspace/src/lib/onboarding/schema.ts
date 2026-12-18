@@ -5,6 +5,8 @@ export const profileSetupSchema = z
   .object({
     firstName: firstNameField,
     lastName: lastNameField,
+    /** Optional (PRD REG-D17): empty is saved as no phone. */
+    phone: z.string().trim().max(30, "Phone must be 30 characters or fewer"),
     companyName: z.string().trim().max(200, "Company name must be 200 characters or fewer"),
     noCompany: z.boolean(),
     acceptTerms: z
@@ -27,13 +29,14 @@ type PrefillSource = {
   profile?: {
     firstName?: string | null;
     lastName?: string | null;
+    phone?: string | null;
     companyName?: string | null;
   } | null;
   organization?: { name: string } | null;
 };
 
 /**
- * Prefills `/onboarding` from `/customer/me` when values already exist, leaving null company
+ * Prefills the set-up form from `/customer/me` when values already exist, leaving null company
  * empty. `noCompanySaved` remembers the buyer's tick until the API stores it.
  */
 export function initialProfileSetupValues(
@@ -44,6 +47,7 @@ export function initialProfileSetupValues(
   return {
     firstName: me.profile?.firstName?.trim() ?? "",
     lastName: me.profile?.lastName?.trim() ?? "",
+    phone: me.profile?.phone?.trim() ?? "",
     companyName,
     noCompany: !options.askCompany || (companyName === "" && Boolean(options.noCompanySaved)),
     acceptTerms: false,
