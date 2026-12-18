@@ -11,7 +11,7 @@ import {
 } from "react";
 import type { WorkspaceSearchScope } from "@/lib/search/types";
 
-type WorkspaceSearchContextValue = {
+type SearchContextValue = {
   open: boolean;
   setOpen: (open: boolean) => void;
   query: string;
@@ -20,10 +20,10 @@ type WorkspaceSearchContextValue = {
   setScope: (scope: WorkspaceSearchScope) => void;
 };
 
-const WorkspaceSearchContext =
-  createContext<WorkspaceSearchContextValue | null>(null);
+const SearchContext =
+  createContext<SearchContextValue | null>(null);
 
-export function WorkspaceSearchProvider({ children }: { children: ReactNode }) {
+export function SearchProvider({ children }: { children: ReactNode }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [scope, setScope] = useState<WorkspaceSearchScope>("all");
@@ -46,17 +46,17 @@ export function WorkspaceSearchProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <WorkspaceSearchContext.Provider value={value}>
+    <SearchContext.Provider value={value}>
       {children}
-    </WorkspaceSearchContext.Provider>
+    </SearchContext.Provider>
   );
 }
 
-export function useWorkspaceSearch(): WorkspaceSearchContextValue {
-  const ctx = useContext(WorkspaceSearchContext);
+export function useSearch(): SearchContextValue {
+  const ctx = useContext(SearchContext);
   if (!ctx) {
     throw new Error(
-      "useWorkspaceSearch must be used within WorkspaceSearchProvider",
+      "useSearch must be used within SearchProvider",
     );
   }
   return ctx;

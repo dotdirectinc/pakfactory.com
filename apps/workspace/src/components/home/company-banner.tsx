@@ -12,11 +12,22 @@ import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";
 
 type CompanyBannerProps = {
   notice: CompanyNotice;
-  /** The linked company. */
+  /** The linked company, or the one the buyer asked for. */
   companyName: string | null;
 };
 
-/** Not linked: says who links the buyer. Linked: shows once, until "Got it" (PLAT-221). */
+function textFor(notice: CompanyNotice, company: string | null): { title: string; description?: string } {
+  if (company && notice === "linked") return { title: HOME_COPY.linkedTitle(company) };
+  if (company && notice === "pending") {
+    return { title: HOME_COPY.pendingTitle(company), description: HOME_COPY.pendingDescription };
+  }
+  if (company && notice === "declined") {
+    return { title: HOME_COPY.declinedTitle(company), description: HOME_COPY.declinedDescription };
+  }
+  return { title: HOME_COPY.notLinkedTitle, description: HOME_COPY.notLinkedDescription };
+}
+
+/** Not linked: says who links the buyer. Linked: shows once, until "Got it" (PLAT-221). In between: the company request (PLAT-215). */
 export function CompanyBanner({ notice, companyName }: CompanyBannerProps) {
   const [failed, setFailed] = useState(false);
   const [pending, startTransition] = useTransition();
@@ -33,16 +44,14 @@ export function CompanyBanner({ notice, companyName }: CompanyBannerProps) {
     });
   }
 
-  const linked = notice === "linked" && companyName !== null;
+  const { title, description } = textFor(notice, companyName);
   return (
     <section className="flex flex-wrap items-center justify-between gap-4 rounded-xl border border-border bg-muted/40 p-4 text-sm">
       <div className="flex min-w-0 flex-1 basis-64 items-start gap-4">
         <Building2 className="mt-1 size-4 shrink-0 text-muted-foreground" aria-hidden />
         <div className="flex min-w-0 flex-col gap-1">
-          <p className="font-semibold break-words text-foreground">
-            {linked ? HOME_COPY.linkedTitle(companyName) : HOME_COPY.notLinkedTitle}
-          </p>
-          {linked ? null : <p className="text-muted-foreground">{HOME_COPY.notLinkedDescription}</p>}
+          <p className="font-semibold break-words text-foreground">{title}</p>
+          {description ? <p className="text-muted-foreground">{description}</p> : null}
           {failed ? (
             <p role="alert" className="text-destructive">
               {HOME_COPY.dismissFailed}
@@ -50,8 +59,14 @@ export function CompanyBanner({ notice, companyName }: CompanyBannerProps) {
           ) : null}
         </div>
       </div>
-      {linked ? (
-        <Button type="button" variant="outline" size="sm" disabled={pending} onClick={dismiss}>
+      {notice === "linked" ? (
+        <Button
+          type="button"
+          variant="outline"
+          size="sm"
+          disabled={pending}
+          onClick={dismiss}
+        >
           {HOME_COPY.gotIt}
         </Button>
       ) : (

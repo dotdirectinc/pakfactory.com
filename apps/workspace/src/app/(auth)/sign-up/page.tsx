@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { AuthActionForm } from "@/components/auth/auth-action-form";
+import { AuthActionForm } from "@/components/auth";
 import { signUp } from "@/lib/auth/actions";
 import { hasLiveSession } from "@/lib/auth/session";
 import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";

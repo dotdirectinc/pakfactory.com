@@ -4,15 +4,15 @@ import Link from "next/link";
 import { PanelLeftClose, PanelLeftOpen, Search } from "lucide-react";
 import { cn } from "@pakfactory/ui/lib/utils";
 import {
-  isWorkspaceNavActive,
+  isNavActive,
   PRIMARY_NAV_ITEMS,
-} from "@/components/shell/workspace-nav";
-import { WorkspaceAccountMenu } from "@/components/shell/workspace-account-menu";
-import { useWorkspaceSearch } from "@/components/search/workspace-search-provider";
+} from "./nav";
+import { AccountMenu } from "./account-menu";
+import { useSearch } from "@/components/search";
 import type { WorkspaceViewer } from "@/lib/auth/session";
 import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";
 
-type WorkspaceSidebarProps = {
+type SidebarProps = {
   pathname: string;
   collapsed: boolean;
   /** True when inside /settings/*, where Panel 1 stays locked in icon-rail mode. */
@@ -21,14 +21,14 @@ type WorkspaceSidebarProps = {
   viewer?: WorkspaceViewer;
 };
 
-export function WorkspaceSidebar({
+export function Sidebar({
   pathname,
   collapsed,
   lockedCollapsed,
   onToggleCollapse,
   viewer,
-}: WorkspaceSidebarProps) {
-  const { setOpen } = useWorkspaceSearch();
+}: SidebarProps) {
+  const { setOpen } = useSearch();
   // The company, or the buyer's name until PakFactory links one (PLAT-221).
   const workspaceName = viewer?.workspaceName ?? "PakFactory";
 
@@ -115,7 +115,7 @@ export function WorkspaceSidebar({
       >
         {PRIMARY_NAV_ITEMS.map((item) => {
           const Icon = item.icon;
-          const active = isWorkspaceNavActive(pathname, item.href);
+          const active = isNavActive(pathname, item.href);
           return (
             <Link
               key={item.href}
@@ -140,10 +140,10 @@ export function WorkspaceSidebar({
       </div>
 
       {viewer ? (
-        <WorkspaceAccountMenu
+        <AccountMenu
           viewer={viewer}
           collapsed={collapsed}
-          settingsActive={isWorkspaceNavActive(pathname, WORKSPACE_ROUTES.settings)}
+          settingsActive={isNavActive(pathname, WORKSPACE_ROUTES.settings)}
         />
       ) : null}
     </aside>

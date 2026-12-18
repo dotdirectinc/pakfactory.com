@@ -21,7 +21,7 @@ import {
 } from "@pakfactory/ui/components/form";
 import { Input } from "@pakfactory/ui/components/input";
 import { Switch } from "@pakfactory/ui/components/switch";
-import { SettingsSection } from "@/components/settings/settings-section";
+import { SettingsSection } from "@/components/settings";
 import type { BuyerProfile, ProfileAddress } from "@/lib/api/profile";
 import { SETTINGS_COPY } from "@/lib/copy/settings";
 import { useZodForm } from "@/lib/forms/use-zod-form";

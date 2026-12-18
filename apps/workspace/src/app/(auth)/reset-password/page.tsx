@@ -1,4 +1,4 @@
-import { AuthActionForm } from "@/components/auth/auth-action-form";
+import { AuthActionForm } from "@/components/auth";
 import { resetPassword } from "@/lib/auth/actions";
 import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";
 

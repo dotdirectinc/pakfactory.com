@@ -3,14 +3,14 @@ import { HOME_COPY } from "@/lib/copy/home";
 import { SETTINGS_COPY } from "@/lib/copy/settings";
 import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";
 
-export type WorkspaceNavItem = {
+export type NavItem = {
   href: string;
   label: string;
   icon: LucideIcon;
 };
 
 /** Top-level workspace modules. Future modules (Quotes, Orders, Messages) append here. */
-export const PRIMARY_NAV_ITEMS: readonly WorkspaceNavItem[] = [
+export const PRIMARY_NAV_ITEMS: readonly NavItem[] = [
   {
     href: WORKSPACE_ROUTES.home,
     label: HOME_COPY.navLabel,
@@ -24,7 +24,7 @@ export const PRIMARY_NAV_ITEMS: readonly WorkspaceNavItem[] = [
 ];
 
 /** Footer navigation items pinned to the bottom of the primary sidebar. */
-export const FOOTER_NAV_ITEMS: readonly WorkspaceNavItem[] = [
+export const FOOTER_NAV_ITEMS: readonly NavItem[] = [
   {
     href: WORKSPACE_ROUTES.settings,
     label: SETTINGS_COPY.title,
@@ -33,7 +33,7 @@ export const FOOTER_NAV_ITEMS: readonly WorkspaceNavItem[] = [
 ];
 
 /** Settings sub-sidebar items (Panel 2). Future tabs (Security, Notifications, Company) append here. */
-export const SETTINGS_NAV_ITEMS: readonly WorkspaceNavItem[] = [
+export const SETTINGS_NAV_ITEMS: readonly NavItem[] = [
   {
     href: WORKSPACE_ROUTES.settingsProfile,
     label: SETTINGS_COPY.profileTab,
@@ -41,6 +41,6 @@ export const SETTINGS_NAV_ITEMS: readonly WorkspaceNavItem[] = [
   },
 ];
 
-export function isWorkspaceNavActive(pathname: string, href: string): boolean {
+export function isNavActive(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }

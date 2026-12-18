@@ -1,9 +1,9 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { isWorkspaceNavActive, PRIMARY_NAV_ITEMS } from "./workspace-nav";
+import { isNavActive, PRIMARY_NAV_ITEMS } from "./nav";
 
 const active = (pathname: string) =>
-  PRIMARY_NAV_ITEMS.filter((item) => isWorkspaceNavActive(pathname, item.href)).map((item) => item.label);
+  PRIMARY_NAV_ITEMS.filter((item) => isNavActive(pathname, item.href)).map((item) => item.label);
 
 test("Home is highlighted only on Home", () => {
   assert.deepEqual(active("/"), ["Home"]);

@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
-import { LoginPanel } from "@/components/auth/login-panel";
+import { LoginPanel } from "@/components/auth";
 import { hasLiveSession } from "@/lib/auth/session";
 import { GOOGLE_SIGN_IN_ERRORS, GOOGLE_SIGN_IN_FALLBACK, LOGIN_NOTICES } from "@/lib/copy/auth";
 import { safeNext } from "@/lib/workspace/routes";

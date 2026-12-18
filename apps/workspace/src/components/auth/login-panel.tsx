@@ -1,7 +1,7 @@
 "use client";
 
 import { LoginForm } from "@pakfactory/auth-ui/login-form";
-import { GoogleSignInButton } from "@/components/auth/google-sign-in-button";
+import { GoogleSignInButton } from "./google-sign-in-button";
 import { signIn } from "@/lib/auth/actions";
 import { AUTH_LINKS, LOGIN_COPY } from "@/lib/copy/auth";
 import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";

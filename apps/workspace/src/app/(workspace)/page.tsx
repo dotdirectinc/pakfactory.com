@@ -1,6 +1,6 @@
 import { Button } from "@pakfactory/ui/components/button";
-import { CompanyBanner } from "@/components/home/company-banner";
-import { EmptyState } from "@/components/ui/empty-state";
+import { CompanyBanner } from "@/components/home";
+import { EmptyState } from "@/components/ui";
 import { companyNotice } from "@/lib/account/rules";
 import { getAccount } from "@/lib/api/account";
 import { loadMe } from "@/lib/auth/session";
@@ -25,7 +25,7 @@ export default async function HomePage() {
       <h1 className="text-xl font-semibold tracking-tight text-foreground">
         {homeGreeting(me.profile?.firstName)}
       </h1>
-      <CompanyBanner notice={companyNotice(account)} companyName={account.company?.name ?? null} />
+      <CompanyBanner notice={companyNotice(account)} companyName={account.company?.name ?? account.companyRequest?.companyName ?? null} />
       <EmptyState
         title={HOME_COPY.startTitle}
         description={HOME_COPY.startDescription}
