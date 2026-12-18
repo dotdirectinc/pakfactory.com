@@ -22,6 +22,8 @@ export const SETTINGS_COPY = {
   companyNotLinked: "Not linked yet",
   companyNotLinkedHint:
     "PakFactory links your account to your company, usually after your first request. Questions? Ask your specialist.",
+  companyPendingHint: "PakFactory is checking this company before linking you. You can send requests now.",
+  companyDeclinedHint: (company: string) => `We couldn’t link you to ${company}. Questions? Ask your specialist.`,
   companyLinkedHint: "Something wrong? Tell your specialist.",
   fieldIndustry: "Industry",
   fieldLine1: "Address line 1",

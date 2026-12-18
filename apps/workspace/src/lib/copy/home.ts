@@ -10,6 +10,10 @@ export const HOME_COPY = {
   notLinkedDescription:
     "PakFactory links your account to your company, usually after your first request. You can send requests now.",
   yourCompany: "Your company",
+  pendingTitle: (company: string) => `PakFactory is linking you to ${sentence(company)}`,
+  pendingDescription: "We’re verifying your account. You can keep sending requests.",
+  declinedTitle: (company: string) => `We couldn’t link you to ${sentence(company)}`,
+  declinedDescription: "Your requests stay with you. Questions? Ask your specialist.",
   linkedTitle: (company: string) => `You’re part of ${sentence(company)}`,
   gotIt: "Got it",
   dismissFailed: "That didn’t work. Try again.",

@@ -1,5 +1,6 @@
 import "server-only";
 import { headers } from "next/headers";
+import { devLogApiResponse } from "@/lib/observability/dev-api-log";
 import { logEvent } from "@/lib/observability/log";
 import { REQUEST_ID_HEADER, isRequestId, newRequestId, routeTemplate } from "@/lib/observability/request-id";
 import { ApiError, apiErrorFrom, pickClientIp } from "./errors";
@@ -120,8 +121,12 @@ export async function customerApi<T>(
   const upstream = response.headers.get(REQUEST_ID_HEADER);
   logEvent(response.status >= 500 ? "error" : "info", { ...call, status: response.status, durationMs: Date.now() - started,
     upstreamRequestId: isRequestId(upstream) && upstream !== requestId ? upstream : undefined });
-  if (response.status === 204) return undefined as T;
+  if (response.status === 204) {
+    devLogApiResponse(method, path, 204, null);
+    return undefined as T;
+  }
   const body = (await response.json().catch(() => undefined)) as Record<string, unknown> | undefined;
+  devLogApiResponse(method, path, response.status, body);
   if (!response.ok) throw apiErrorFrom(response.status, body);
   return body as T;
 }

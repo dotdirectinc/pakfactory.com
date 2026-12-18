@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { CustomerMe } from "@/lib/customer-api/client";
-import { companyNotice, companyOf, workspaceNameOf } from "./rules";
+import { companyNotice, companyOf, matchAtDomain, workspaceNameOf } from "./rules";
 
 const unlinked: CustomerMe = {
   status: "ONBOARDING_PENDING",
@@ -25,8 +25,8 @@ const linked: CustomerMe = { ...unlinked, status: "ACTIVE", organization: { id: 
 
 test("not linked: the notice always shows, and the header shows the buyer's name", () => {
   assert.equal(companyOf(unlinked), null);
-  assert.equal(companyNotice({ company: null, linkSeen: false }), "not-linked");
-  assert.equal(companyNotice({ company: null, linkSeen: true }), "not-linked");
+  assert.equal(companyNotice({ companyRequest: null, company: null, linkSeen: false }), "not-linked");
+  assert.equal(companyNotice({ companyRequest: null, company: null, linkSeen: true }), "not-linked");
   assert.equal(workspaceNameOf(unlinked), "Sam Lee");
   assert.equal(workspaceNameOf({ ...unlinked, profile: null }), "sam@example.com");
 });
@@ -34,8 +34,8 @@ test("not linked: the notice always shows, and the header shows the buyer's name
 test("linked: the notice shows once, and the header shows the company", () => {
   const company = companyOf(linked);
   assert.ok(company);
-  assert.equal(companyNotice({ company, linkSeen: false }), "linked");
-  assert.equal(companyNotice({ company, linkSeen: true }), null);
+  assert.equal(companyNotice({ companyRequest: null, company, linkSeen: false }), "linked");
+  assert.equal(companyNotice({ companyRequest: null, company, linkSeen: true }), null);
   assert.equal(workspaceNameOf(linked), "Acme Candles");
 });
 
@@ -48,4 +48,19 @@ test("the city is optional, because the API does not return it yet", () => {
   assert.equal(companyOf({ organization: { id: "1", name: "Acme" } })?.city, null);
   assert.equal(companyOf({ organization: { id: "1", name: "Acme", city: " " } })?.city, null);
   assert.equal(companyOf({ organization: { id: "1", name: "Acme", city: "Toronto, ON" } })?.city, "Toronto, ON");
+});
+
+test("a company request shows until PakFactory decides, then the company wins", () => {
+  const companyRequest = { kind: "create", companyName: "Acme", status: "pending" } as const;
+  assert.equal(companyNotice({ company: null, companyRequest, linkSeen: false }), "pending");
+  assert.equal(companyNotice({ company: null, companyRequest: { ...companyRequest, status: "declined" }, linkSeen: false }), "declined");
+  assert.equal(companyNotice({ company: companyOf(linked), companyRequest, linkSeen: false }), "linked");
+});
+
+test("a company matches on the exact email domain only", () => {
+  const companies = { "acme.com": { name: "Acme", city: null } };
+  assert.equal(matchAtDomain("Sam@ACME.com", companies)?.name, "Acme");
+  for (const email of ["sam@sub.acme.com", "sam@notacme.com", "acme.com@gmail.com", "sam@constructor", "", null, undefined]) {
+    assert.equal(matchAtDomain(email, companies), null, String(email));
+  }
 });

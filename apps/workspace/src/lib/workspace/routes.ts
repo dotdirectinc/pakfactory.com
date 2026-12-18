@@ -4,6 +4,7 @@ export const WORKSPACE_ROUTES = {
   requests: "/requests",
   settings: "/settings",
   settingsProfile: "/settings/profile",
+  onboarding: "/onboarding",
   health: "/health",
   login: "/login",
   signUp: "/sign-up",
@@ -25,15 +26,31 @@ export function requestDetailHref(id: string): string {
   return `${WORKSPACE_ROUTES.requests}/${id}`;
 }
 
+function isOnboardingPath(value: string): boolean {
+  const path = value.split("?")[0] ?? value;
+  return path === WORKSPACE_ROUTES.onboarding || path.startsWith(`${WORKSPACE_ROUTES.onboarding}/`);
+}
+
+/** The set-up form, optionally returning to `next` after save. */
+export function onboardingHref(next?: string | null): string {
+  if (!next || isOnboardingPath(next)) return WORKSPACE_ROUTES.onboarding;
+  const safe = safeNext(next);
+  if (safe === WORKSPACE_ROUTES.home) return WORKSPACE_ROUTES.onboarding;
+  return `${WORKSPACE_ROUTES.onboarding}?next=${encodeURIComponent(safe)}`;
+}
+
 /**
  * A relative, single-slash path, or the fallback. Rejects open redirects: `//host` and `/\host`
  * (browsers treat a backslash like a slash), and control characters browsers strip before parsing.
+ * Also rejects `/onboarding`, so a finished save never returns to the form.
  */
 export function safeNext(value: string | null | undefined, fallback: string = WORKSPACE_ROUTES.home): string {
   if (!value) return fallback;
   if (!value.startsWith("/") || value.startsWith("//") || value.includes("\\")) return fallback;
   // eslint-disable-next-line no-control-regex
-  return /[\u0000-\u001f\u007f]/.test(value) ? fallback : value;
+  if (/[\u0000-\u001f\u007f]/.test(value)) return fallback;
+  if (isOnboardingPath(value)) return fallback;
+  return value;
 }
 
 export const loginHref = (next?: string) =>
