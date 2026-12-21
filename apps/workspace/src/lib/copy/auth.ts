@@ -35,6 +35,24 @@ export const LOGIN_NOTICES: Record<string, string> = {
   password_reset: "Your password was changed. Sign in with the new one.",
   expired: "Your session ended. Sign in again.",
   reauth_google: "For security, sign in again, then link or unlink your Google account.",
+  link_expired: "That account link expired. Sign in again to start over.",
+  link_locked: "Too many wrong codes. Sign in again to start over.",
+};
+
+/** `/link-account`: add the sign-in method the buyer just used to their existing account (PLAT-332). */
+export const ACCOUNT_LINK_COPY = {
+  title: "You already have an account",
+  subtitle: (email: string, method: "google" | "password") =>
+    `We sent a code to ${email || "your email"}. Enter it to add ${method === "google" ? "Google" : "a password"} to your account.`,
+  codeLabel: "Code",
+  submit: "Link and continue",
+  submitting: "Linking…",
+  resend: "Send a new code",
+  resent: "We've sent a new code.",
+  footerText: "Not you?",
+  footerLink: "Sign in",
+  /** The existing account already has a password, so there is nothing to link. */
+  hasPassword: "This email already has a PakFactory account. Sign in, or reset your password if you've forgotten it.",
 };
 
 /** Shown on /login as `?google=<code>` after "Continue with Google" fails. */

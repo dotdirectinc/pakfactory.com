@@ -22,6 +22,11 @@ test("an email that belongs to another PakFactory user gets a contact-us message
   assert.match(message("account_exists", 409), /Contact us/);
 });
 
+test("an expired or locked account link says to start over", () => {
+  assert.match(message("link_expired", 410), /expired.*start over/);
+  assert.match(message("link_locked", 423), /wrong codes.*start over/);
+});
+
 test("unknown codes get a generic message, never the API's own text", () => {
   const text = message("something_new", 500);
   assert.equal(text, "Something went wrong on our side. Try again in a moment.");

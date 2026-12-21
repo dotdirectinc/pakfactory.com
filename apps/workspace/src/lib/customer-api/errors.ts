@@ -9,6 +9,8 @@ export class ApiError extends Error {
     readonly status: number,
     readonly code: string,
     message: string,
+    /** The response body, for fields some refusals carry (e.g. `linkToken` with `account_exists`). */
+    readonly details?: Record<string, unknown>,
   ) {
     super(message);
   }
@@ -22,7 +24,22 @@ export function apiErrorFrom(status: number, body: Record<string, unknown> | und
     : typeof body?.error === "string" ? body.error
     : `http_${status}`;
   const message = typeof body?.message === "string" ? body.message : `Request failed (${status}).`;
-  return new ApiError(status, code, message);
+  return new ApiError(status, code, message, body);
+}
+
+/** An existing account the buyer may add their new sign-in method to (PLAT-331). */
+export type PendingLink = { linkToken: string; linkable: boolean };
+
+/**
+ * The pending link on an `account_exists` refusal, or null when there is none (including before
+ * PLAT-331 ships, so callers keep today's message). `linkable` is false when the existing account
+ * already has that sign-in method; it defaults to true when the API leaves it out.
+ */
+export function pendingLinkFrom(error: unknown): PendingLink | null {
+  if (!(error instanceof ApiError) || error.code !== "account_exists") return null;
+  const token = error.details?.linkToken;
+  if (typeof token !== "string" || !/^[A-Za-z0-9._~-]{16,2048}$/.test(token)) return null;
+  return { linkToken: token, linkable: error.details?.linkable !== false };
 }
 
 /** True when the refresh token itself is refused. A timeout, 429 or 5xx is temporary: keep the session. */

@@ -1,9 +1,12 @@
 "use server";
 
 import { redirect } from "next/navigation";
+import { ACCOUNT_LINK_COPY } from "@/lib/copy/auth";
 import { customerApi, type CognitoTokens } from "@/lib/customer-api/client";
+import { pendingLinkFrom } from "@/lib/customer-api/errors";
 import { clearSession, readSession, saveTokens } from "@/lib/customer-api/session";
 import { emailHref, safeNext, WORKSPACE_ROUTES } from "@/lib/workspace/routes";
+import { beginAccountLink } from "./account-link";
 import { takeCognitoLogout } from "./google-sign-in";
 import { messageFor } from "./messages";
 
@@ -49,7 +52,16 @@ export async function verifyEmail(_prev: ActionState, form: FormData): Promise<A
   try {
     result = await customerApi("POST", "/customer/auth/confirm", { body: { email, code } });
   } catch (error) {
-    return { error: messageFor(error).message, email };
+    const link = pendingLinkFrom(error);
+    if (!link) return { error: messageFor(error).message, email };
+    if (!link.linkable) return { error: ACCOUNT_LINK_COPY.hasPassword, email };
+    // The address already has an account (e.g. from Google): add this password to it after a second code.
+    try {
+      await beginAccountLink({ linkToken: link.linkToken, email, method: "password", next: WORKSPACE_ROUTES.home });
+    } catch (startError) {
+      return { error: messageFor(startError).message, email };
+    }
+    redirect(WORKSPACE_ROUTES.linkAccount);
   }
   if (result.status !== "signed_in") redirect(`${WORKSPACE_ROUTES.login}?notice=confirmed`);
   await saveTokens(result.tokens);

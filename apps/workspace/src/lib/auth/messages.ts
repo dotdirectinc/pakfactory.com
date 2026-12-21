@@ -12,6 +12,8 @@ const MESSAGES: Record<string, string> = {
   password_invalid: "Choose a stronger password: at least 8 characters with upper- and lower-case letters, a number and a symbol.",
   password_reset_required: "Reset your password to continue.",
   account_exists: "This email already belongs to a PakFactory account. Contact us and we'll help you sign in.",
+  link_expired: "That account link expired. Sign in again to start over.",
+  link_locked: "Too many wrong codes. Sign in again to start over.",
   rate_limited: "Too many attempts. Wait a few minutes and try again.",
   http_403: "Too many attempts. Wait a few minutes and try again.",
   refresh_invalid: "Your session has ended. Sign in again.",

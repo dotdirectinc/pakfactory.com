@@ -26,7 +26,7 @@ test("the home page without a session goes to plain /login", () => {
 });
 
 test("public pages and signed-in pages pass through", () => {
-  for (const path of ["/login", "/sign-up", "/verify", "/forgot-password", "/reset-password"]) {
+  for (const path of ["/login", "/sign-up", "/verify", "/link-account", "/forgot-password", "/reset-password"]) {
     assert.equal(proxy(request(path)).headers.get("location"), null, path);
   }
   assert.equal(proxy(request("/requests", live())).headers.get("location"), null);
@@ -62,6 +62,14 @@ test("a Google failure notice becomes ?google=<code> once, and the cookie is del
   const cleared = response.cookies.get("pfws_google_notice");
   assert.equal(cleared?.value, "");
   assert.equal(cleared?.path, "/login");
+});
+
+test("the link-account notice goes on to /link-account once, and the cookie is deleted", () => {
+  const response = proxy(request("/login", { pfws_google_notice: "link_account" }));
+  const location = new URL(response.headers.get("location") ?? "");
+  assert.equal(location.pathname, "/link-account");
+  assert.equal(location.search, "");
+  assert.equal(response.cookies.get("pfws_google_notice")?.value, "");
 });
 
 test("a notice that is not a plain code is dropped, not echoed", () => {
