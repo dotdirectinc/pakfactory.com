@@ -1,7 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { beginAccountLink } from "@/lib/auth/account-link";
+import { LINK_ACCOUNT_NOTICE } from "@/lib/auth/account-link-core";
 import { finishGoogleSignIn, noteGoogleFailure, rememberCognitoLogout } from "@/lib/auth/google-sign-in";
 import { callbackFailure } from "@/lib/auth/google-sign-in-core";
 import { ApiError, customerApi, type CognitoTokens } from "@/lib/customer-api/client";
+import { pendingLinkFrom } from "@/lib/customer-api/errors";
 import { saveTokens } from "@/lib/customer-api/session";
 import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";
 
@@ -15,6 +18,8 @@ import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";
  * Services has deleted that Cognito user (account_exists), every retry fails with invalid_grant
  * (seen on Dev 2026-12-10). Cognito's logout returns only to /login exactly, so the reason rides
  * in a short-lived cookie that proxy.ts turns back into `?google=<code>`.
+ * When the email already has an account and the API offers a link (PLAT-331), the code is
+ * emailed and the same notice path carries the buyer on to /link-account instead.
  * Code, state and tokens are never shown or logged.
  */
 export async function GET(request: NextRequest) {
@@ -46,7 +51,17 @@ export async function GET(request: NextRequest) {
     });
     await saveTokens(tokens);
   } catch (failure) {
-    return fail(failure instanceof ApiError ? failure.code : "oauth_failed");
+    const reason = failure instanceof ApiError ? failure.code : "oauth_failed";
+    const link = pendingLinkFrom(failure);
+    if (!link?.linkable) return fail(reason);
+    // An existing account with this email: offer to add Google to it once the emailed code is entered.
+    try {
+      await beginAccountLink({ linkToken: link.linkToken, method: "google", next: pending.next });
+    } catch (startFailure) {
+      return fail(startFailure instanceof ApiError ? startFailure.code : reason);
+    }
+    if (!logout) return NextResponse.redirect(new URL(WORKSPACE_ROUTES.linkAccount, request.url));
+    return fail(LINK_ACCOUNT_NOTICE);
   }
   await rememberCognitoLogout(logout);
   return NextResponse.redirect(new URL(pending.next, request.url));

@@ -11,7 +11,7 @@ type Env = {
 };
 
 /** Auth responses carry Cognito tokens; confirm and Google link flows carry codes. */
-const REDACTED_KEYS = new Set(["accessToken", "idToken", "refreshToken", "token", "password", "secret", "code"]);
+const REDACTED_KEYS = new Set(["accessToken", "idToken", "refreshToken", "token", "linkToken", "password", "secret", "code"]);
 const REDACTED = "[REDACTED]";
 
 export function isApiDebugEnabled(env: Env = process.env): boolean {

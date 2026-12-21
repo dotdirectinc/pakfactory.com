@@ -1,6 +1,26 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { ApiError, apiErrorFrom, isRefreshRejected, pickClientIp } from "./errors";
+import { ApiError, apiErrorFrom, isRefreshRejected, pendingLinkFrom, pickClientIp } from "./errors";
+
+const TOKEN = "lt_0123456789abcdefABCDEF";
+
+test("pendingLinkFrom reads the link token on account_exists", () => {
+  const error = apiErrorFrom(409, { code: "account_exists", linkToken: TOKEN, linkable: true });
+  assert.deepEqual(pendingLinkFrom(error), { linkToken: TOKEN, linkable: true });
+});
+
+test("pendingLinkFrom keeps linkable false, and defaults it to true", () => {
+  assert.equal(pendingLinkFrom(apiErrorFrom(409, { code: "account_exists", linkToken: TOKEN, linkable: false }))?.linkable, false);
+  assert.equal(pendingLinkFrom(apiErrorFrom(409, { code: "account_exists", linkToken: TOKEN }))?.linkable, true);
+});
+
+test("pendingLinkFrom is null without a usable token or for another code", () => {
+  assert.equal(pendingLinkFrom(apiErrorFrom(409, { code: "account_exists" })), null);
+  assert.equal(pendingLinkFrom(apiErrorFrom(409, { code: "account_exists", linkToken: "short" })), null);
+  assert.equal(pendingLinkFrom(apiErrorFrom(409, { code: "account_exists", linkToken: `${TOKEN} x` })), null);
+  assert.equal(pendingLinkFrom(apiErrorFrom(400, { code: "code_invalid", linkToken: TOKEN })), null);
+  assert.equal(pendingLinkFrom(new Error("account_exists")), null);
+});
 
 test("apiErrorFrom reads code, then reason, then error", () => {
   assert.equal(apiErrorFrom(400, { code: "code_invalid", message: "x" }).code, "code_invalid");

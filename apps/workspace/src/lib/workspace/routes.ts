@@ -9,6 +9,7 @@ export const WORKSPACE_ROUTES = {
   login: "/login",
   signUp: "/sign-up",
   verify: "/verify",
+  linkAccount: "/link-account",
   forgotPassword: "/forgot-password",
   resetPassword: "/reset-password",
   refresh: "/auth/refresh",

@@ -1,10 +1,11 @@
 import { NextResponse, type NextRequest } from "next/server";
+import { LINK_ACCOUNT_NOTICE } from "@/lib/auth/account-link-core";
 import { noticeCode } from "@/lib/auth/google-sign-in-core";
 import { REQUEST_ID_HEADER, newRequestId } from "@/lib/observability/request-id";
 import { refreshHref } from "@/lib/workspace/routes";
 
 /** Pages a signed-out visitor may open. */
-const PUBLIC_PATHS = ["/login", "/sign-up", "/verify", "/forgot-password", "/reset-password"];
+const PUBLIC_PATHS = ["/login", "/sign-up", "/verify", "/link-account", "/forgot-password", "/reset-password"];
 
 /**
  * Four jobs, none of them authorization (`lib/auth/session.ts` checks the session with the
@@ -41,11 +42,12 @@ function route(request: NextRequest, requestId: string): NextResponse {
   const { pathname, search } = request.nextUrl;
   const notice = request.cookies.get(GOOGLE_NOTICE)?.value;
   if (pathname === "/login" && notice) {
-    // Read once: show it as ?google=<code>, as when no Cognito logout was needed.
+    // Read once: show it as ?google=<code>, as when no Cognito logout was needed, or go on to
+    // /link-account when the API offered to link Google to an existing account.
     const login = new URL("/login", request.url);
     const code = noticeCode(notice);
     if (code) login.searchParams.set("google", code);
-    const response = NextResponse.redirect(login);
+    const response = NextResponse.redirect(code === LINK_ACCOUNT_NOTICE ? new URL("/link-account", request.url) : login);
     response.cookies.delete({ name: GOOGLE_NOTICE, path: "/login" });
     return response;
   }
