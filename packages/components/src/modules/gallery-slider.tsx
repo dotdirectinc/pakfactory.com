@@ -221,9 +221,9 @@ export function GallerySlider({ images }: { images: SliderImage[] }) {
                 className={`${aspectClass} h-auto w-full cursor-pointer rounded-lg object-cover transition-opacity hover:opacity-90`}
                 config={watermarkConfig}
               />
-              {(img.caption || img.alt) ? (
+              {img.caption?.trim() ? (
                 <p className="mt-2 select-none text-sm text-muted-foreground">
-                  {img.caption ?? img.alt}
+                  {img.caption.trim()}
                 </p>
               ) : null}
             </div>
@@ -275,9 +275,9 @@ export function GallerySlider({ images }: { images: SliderImage[] }) {
               className="max-h-[82vh] w-auto max-w-full rounded-lg object-contain"
               config={watermarkConfig}
             />
-            {(modalImg.caption || modalImg.alt) ? (
+            {modalImg.caption?.trim() ? (
               <p className="text-center text-sm text-white/70">
-                {modalImg.caption ?? modalImg.alt}
+                {modalImg.caption.trim()}
               </p>
             ) : null}
             {images.length > 1 ? (

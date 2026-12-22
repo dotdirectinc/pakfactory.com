@@ -1,5 +1,7 @@
 # Path -> label map for actions/labeler@v5.
 # PRs get an app:* / pkg:* label per area touched, so PR history is filterable by app.
+# The workflow runs on `pull_request`, so this config is read from the PR's merge
+# commit: a change here applies to the PR that makes it.
 'app:blog':
   - changed-files:
       - any-glob-to-any-file: 'apps/blog/**'
