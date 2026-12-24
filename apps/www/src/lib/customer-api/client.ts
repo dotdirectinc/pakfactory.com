@@ -71,7 +71,7 @@ const IPV6 = /^[0-9a-f:]+$/i;
  * entry is the client (Vercel sets it at its edge); otherwise `x-real-ip`. Never read from
  * anything the browser controls. The loopback fallback only applies to local development.
  */
-async function clientIp(): Promise<string> {
+export async function clientIp(): Promise<string> {
   const list = await headers();
   const candidate = list.get("x-forwarded-for")?.split(",")[0]?.trim() || list.get("x-real-ip")?.trim() || "";
   const plain = candidate.replace(/^::ffff:/, "");

@@ -28,6 +28,7 @@ import {ShippingToAddress} from '@/components/request/shipping-to-address';
 import {REQUEST_COPY} from '@/lib/copy/request';
 import type {RequestDraft} from '@/lib/request/request.storage';
 import {needsPackaging} from '@/lib/request/validation';
+import {REQUEST_UPLOADS_ENABLED} from '@/lib/rfq/uploads';
 
 const FIELD_CLASS = 'h-11 rounded-sm bg-background text-sm';
 
@@ -159,7 +160,7 @@ export function StepRequirements({
             <div className="space-y-6">
                 {showPackaging ? poolBanner : null}
 
-                {showBrief ? <BriefAssistUpload onFill={onAssistFill} /> : null}
+                {showBrief && REQUEST_UPLOADS_ENABLED ? <BriefAssistUpload onFill={onAssistFill} /> : null}
 
                 {showPackaging && expressCold && hasNeed(draft, NEED_PACKAGING) ? (
                     <>
@@ -280,6 +281,7 @@ export function StepRequirements({
                     />
                 )}
 
+                {REQUEST_UPLOADS_ENABLED ? (
                 <FilesDropzone
                     linkLabel={
                         bare
@@ -297,6 +299,7 @@ export function StepRequirements({
                     rejected={rejected}
                     onPick={onPickFiles}
                 />
+                ) : null}
                 </>
                 ) : null}
 

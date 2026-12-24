@@ -18,6 +18,7 @@ import {REQUEST_COPY} from '@/lib/copy/request';
 import {useRequest} from '@/lib/request/request-provider';
 import type {RequestDraft} from '@/lib/request/request.storage';
 import {
+    isContactIntakeValid,
     contactIntakeFromDraft,
     contactIntakeSchema,
     type ContactIntakeValues,
@@ -43,7 +44,8 @@ export function IntakeContactScreen({
 }) {
     const {viewer} = useRequest();
     const [editing, setEditing] = useState(false);
-    const collapsed = Boolean(viewer) && !editing;
+    // Signed in: collapse to a summary, unless something required (e.g. company name) is still missing.
+    const collapsed = Boolean(viewer) && !editing && isContactIntakeValid(draft);
 
     const form = useForm<ContactIntakeValues>({
         resolver: zodResolver(contactIntakeSchema),
@@ -59,7 +61,7 @@ export function IntakeContactScreen({
         (viewer?.email ?? '?').charAt(0).toUpperCase();
     const website = (draft.contactWebsite ?? '').trim();
     const phone = draft.contactPhone.trim();
-    const detailLine = [draft.contactEmail, phone || null].filter(Boolean).join(' · ');
+    const detailLine = [draft.contactCompany?.trim() || null, draft.contactEmail, phone || null].filter(Boolean).join(' · ');
 
     if (collapsed) {
         return (
@@ -205,6 +207,28 @@ export function IntakeContactScreen({
                         )}
                     />
                 </div>
+                <FormField
+                    control={form.control}
+                    name="contactCompany"
+                    render={({field}) => (
+                        <FormItem>
+                            <FormLabel className="text-xs font-medium">{REQUEST_COPY.companyName}</FormLabel>
+                            <FormControl>
+                                <Input
+                                    autoComplete="organization"
+                                    className={FIELD_CLASS}
+                                    placeholder={REQUEST_COPY.companyNamePlaceholder}
+                                    {...field}
+                                    onChange={(e) => {
+                                        field.onChange(e);
+                                        onPatch({contactCompany: e.target.value});
+                                    }}
+                                />
+                            </FormControl>
+                            <FormMessage />
+                        </FormItem>
+                    )}
+                />
                 <FormField
                     control={form.control}
                     name="contactWebsite"

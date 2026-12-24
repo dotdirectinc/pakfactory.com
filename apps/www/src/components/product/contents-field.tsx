@@ -20,6 +20,7 @@ import {
     useAttachmentUpload,
 } from '@/lib/rfq/use-attachment-upload';
 import type {RequestReferenceImage} from '@/lib/request/request.storage';
+import {REQUEST_UPLOADS_ENABLED} from '@/lib/rfq/uploads';
 
 export const MAX_REF_IMAGES = 5;
 
@@ -205,7 +206,7 @@ export function ContentsField({
                                     </Button>
                                 </div>
                             ))}
-                            {room > 0 ? (
+                            {room > 0 && REQUEST_UPLOADS_ENABLED ? (
                                 <>
                                     <input
                                         ref={fileInputRef}

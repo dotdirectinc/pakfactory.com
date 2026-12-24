@@ -13,6 +13,7 @@ import {
     isShippingReady,
     type RequestFormRules,
 } from '@/lib/request/validation';
+import {customerAccessToken, platformRequestsEnabled, submitToPlatform} from '@/lib/rfq/platform-request';
 import {toWireSubmission} from '@/lib/rfq/to-wire-payload';
 import {getUser} from '@pakfactory/supabase/session';
 
@@ -111,10 +112,34 @@ export async function submitRequest(
         return {ok: false, error: 'Add a shipping location.'};
     }
     if (!servicesOnly && !isContactReady(draft, rules)) {
-        return {ok: false, error: 'Add your name and work email.'};
+        return {ok: false, error: 'Add your name, work email and company name.'};
+    }
+    // Services-only skips the line above; name its two contact needs rather than "required fields".
+    if (servicesOnly && !isContactReady(draft, rules)) {
+        return {ok: false, error: 'Add your work email and company name.'};
     }
     if (!canSubmitRequest(draft, lines, rules)) {
         return {ok: false, error: 'Finish required fields before submitting.'};
+    }
+
+    // PLAT-259: the platform Request API, when this deployment is switched to it. Company name and a
+    // real email are required on every request there (AC 5); the contact gate above already asks for
+    // them, and this repeats it for a caller that skipped the form.
+    if (platformRequestsEnabled()) {
+        // AC 3: a caller that skips the form's bot fields is refused too, not waved through.
+        if (!input.botCheck) {
+            console.warn('[submitRequest] no bot check; not submitted');
+            return {ok: false, error: GENERIC_ERROR};
+        }
+        if (!draft.contactCompany.trim()) return {ok: false, error: 'Add your company name.'};
+        if (!draft.contactEmail.trim()) return {ok: false, error: 'Add your work email.'};
+        const wire = toWireSubmission(draft, lines, randomUUID(), {
+            ...(serviceTitles?.length ? {serviceTitles} : {}),
+        });
+        const result = await submitToPlatform(wire, await customerAccessToken());
+        if (!result.ok) return result;
+        console.info('[submitRequest] submitted to the platform', {ref: result.ref, signedIn: result.signedIn});
+        return {ok: true, ref: result.ref};
     }
 
     const baseUrl = process.env.BACKEND_API_BASE_URL;

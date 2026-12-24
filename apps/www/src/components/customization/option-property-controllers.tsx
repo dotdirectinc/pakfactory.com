@@ -55,6 +55,7 @@ import type {
 import {presignAttachment} from '@/lib/rfq/presign-attachment';
 import {newId} from '@/lib/request/request.storage';
 import {cn} from '@pakfactory/ui/lib/utils';
+import {REQUEST_UPLOADS_ENABLED} from '@/lib/rfq/uploads';
 
 /** Sentinel — not a Sanity catalog option id. */
 export const PROPERTY_CONSULTATION_ID = '__consultation__';
@@ -409,6 +410,8 @@ function CustomColorReferencePanel({
                 </div>
             </div>
 
+            {/* PLAT-259 AC 5: no file upload on the platform demo build. */}
+            {REQUEST_UPLOADS_ENABLED ? (
             <div className="flex flex-col gap-2">
                 <p className="text-xs font-medium text-foreground">
                     Color reference
@@ -494,6 +497,7 @@ function CustomColorReferencePanel({
                     </p>
                 )}
             </div>
+            ) : null}
         </div>
     );
 }

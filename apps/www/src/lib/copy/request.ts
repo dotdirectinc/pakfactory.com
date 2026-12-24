@@ -166,6 +166,8 @@ export const REQUEST_COPY = {
     workEmailPlaceholder: 'e.g. jane@company.com',
     phonePlaceholder: 'e.g. (416) 555-0123',
     company: 'Company',
+    companyName: 'Company name',
+    companyNamePlaceholder: 'e.g. Acme Inc.',
     industry: 'Industry',
     companyOffice: 'Company Address',
 

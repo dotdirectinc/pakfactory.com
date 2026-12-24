@@ -5,6 +5,7 @@ import {REQUEST_FORM_RULES} from './request-rules';
 import {EMPTY_DRAFT, type RequestDraft, type RequestLine} from './request.storage';
 import {
     canSubmitRequest,
+    isContactReady,
     isContentsReady,
     isNotesReady,
     isServicesOnlyRequest,
@@ -44,14 +45,16 @@ describe('PROD-3320 RFQ submit gates', () => {
             packagingContents: '',
             contactFirstName: '',
             contactLastName: '',
-            contactEmail: '',
+            // PLAT-259 AC 5 (2026-12-22): a real email and a company name on every request.
+            contactEmail: 'smoke.services+prod3320@pakfactory.com',
+            contactCompany: 'Smoke Services Co',
         });
 
         it('isServicesOnlyRequest when entryKind is services and products are not expanded', () => {
             assert.equal(isServicesOnlyRequest(servicesOnly), true);
         });
 
-        it('needs only a selected service — empty brief/contact/lines still submit-ready', () => {
+        it('needs a selected service plus email and company — empty brief/names/lines still submit-ready', () => {
             assert.equal(isServicesReady(servicesOnly), true);
             assert.equal(isNotesReady(servicesOnly, [], REQUEST_FORM_RULES), true);
             assert.equal(isContentsReady(servicesOnly, []), true);
@@ -82,6 +85,7 @@ describe('PROD-3320 RFQ submit gates', () => {
                 contactFirstName: 'Smoke',
                 contactLastName: 'General',
                 contactEmail: 'smoke.general+prod3320@pakfactory.com',
+                contactCompany: 'Smoke General Co',
             });
             assert.equal(canSubmitRequest(general, [], REQUEST_FORM_RULES), true);
         });
@@ -108,6 +112,7 @@ describe('PROD-3320 RFQ submit gates', () => {
             contactFirstName: 'Smoke',
             contactLastName: 'Products',
             contactEmail: 'smoke.products+prod3320@pakfactory.com',
+            contactCompany: 'Smoke Products Co',
         } as const;
         const shipTo = {
             city: 'Toronto',
@@ -143,5 +148,19 @@ describe('PROD-3320 RFQ submit gates', () => {
             assert.equal(isNotesReady(products, lines, REQUEST_FORM_RULES), false);
             assert.equal(canSubmitRequest(products, lines, REQUEST_FORM_RULES), false);
         });
+    });
+});
+
+describe('isContactReady: company name and email on every request (PLAT-259 AC 5)', () => {
+    const contact = {contactFirstName: 'Jane', contactLastName: 'Doe', contactEmail: 'jane@acme.com', contactCompany: 'Acme'};
+    it('requires a company name for a general or product request', () => {
+        assert.equal(isContactReady({...EMPTY_DRAFT, ...contact}, REQUEST_FORM_RULES), true);
+        assert.equal(isContactReady({...EMPTY_DRAFT, ...contact, contactCompany: '  '}, REQUEST_FORM_RULES), false);
+    });
+    it('services-only still needs a real email and a company name, but not names', () => {
+        const services: Partial<RequestDraft> = {entryKind: 'services', productsExpanded: false};
+        assert.equal(isContactReady({...EMPTY_DRAFT, ...services, contactEmail: 'jane@acme.com', contactCompany: 'Acme'}), true);
+        assert.equal(isContactReady({...EMPTY_DRAFT, ...services, contactEmail: '', contactCompany: 'Acme'}), false);
+        assert.equal(isContactReady({...EMPTY_DRAFT, ...services, contactEmail: 'jane@acme.com', contactCompany: ''}), false);
     });
 });

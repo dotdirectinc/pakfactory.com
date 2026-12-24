@@ -22,6 +22,7 @@ import {REQUEST_COPY} from '@/lib/copy/request';
 import type {RequestFlow} from '@/lib/intake/routes';
 import type {RequestReferenceImage} from '@/lib/request/request.storage';
 import {projectNotesSchema, type ProjectNotesValues} from '@/lib/request/schemas/details';
+import {REQUEST_UPLOADS_ENABLED} from '@/lib/rfq/uploads';
 
 const ACCEPT = '.png,.jpg,.jpeg,.webp,.gif,.pdf,image/png,image/jpeg,image/webp,image/gif,application/pdf';
 
@@ -58,7 +59,8 @@ function DescribeFirst({notes, onNotes, images, rejected, onPick, onRemove, flow
     const [dialogOpen, setDialogOpen] = useState(false);
     const [dragging, setDragging] = useState(false);
     const copy = REQUEST_COPY.intakeDescribeByFlow[flow];
-    const hasUploadedFile = images.some((i) => Boolean(i.key) || i.status === 'uploaded');
+    // Uploads off (PLAT-259 demo): a file never stands in for the brief.
+    const hasUploadedFile = REQUEST_UPLOADS_ENABLED && images.some((i) => Boolean(i.key) || i.status === 'uploaded');
     const fileInput = (
         <input
             type="file"
@@ -82,15 +84,16 @@ function DescribeFirst({notes, onNotes, images, rejected, onPick, onRemove, flow
             onDragOver={(e) => {
                 if (!e.dataTransfer.types.includes('Files')) return;
                 e.preventDefault();
-                setDragging(true);
+                if (REQUEST_UPLOADS_ENABLED) setDragging(true);
             }}
             onDragLeave={() => setDragging(false)}
             onDrop={(e) => {
                 const dropped = Array.from(e.dataTransfer.files ?? []);
                 setDragging(false);
                 if (!dropped.length) return;
+                // Uploads off: swallow the drop so the browser doesn't open the file; keep nothing.
                 e.preventDefault();
-                onPick(dropped);
+                if (REQUEST_UPLOADS_ENABLED) onPick(dropped);
             }}
         >
             {images.length > 0 ? (
@@ -150,7 +153,7 @@ function DescribeFirst({notes, onNotes, images, rejected, onPick, onRemove, flow
                 {'label' in copy ? copy.label : REQUEST_COPY.intakeDescribeLabel}
             </Label>
             {/* sectioned columns: the Add files tile is the upload — no duplicate link. */}
-            {columns ? null : (
+            {columns || !REQUEST_UPLOADS_ENABLED ? null : (
                 <button
                     type="button"
                     onClick={() => setDialogOpen(true)}
@@ -173,15 +176,16 @@ function DescribeFirst({notes, onNotes, images, rejected, onPick, onRemove, flow
             onDragOver={(e) => {
                 if (!e.dataTransfer.types.includes('Files')) return;
                 e.preventDefault();
-                setDragging(true);
+                if (REQUEST_UPLOADS_ENABLED) setDragging(true);
             }}
             onDragLeave={() => setDragging(false)}
             onDrop={(e) => {
                 const dropped = Array.from(e.dataTransfer.files ?? []);
                 setDragging(false);
                 if (!dropped.length) return;
+                // Uploads off: swallow the drop so the browser doesn't open the file; keep nothing.
                 e.preventDefault();
-                onPick(dropped);
+                if (REQUEST_UPLOADS_ENABLED) onPick(dropped);
             }}
         />
     );
@@ -193,7 +197,7 @@ function DescribeFirst({notes, onNotes, images, rejected, onPick, onRemove, flow
                     <div className="lg:col-span-2">{label}</div>
                     <div className="hidden lg:block" aria-hidden />
                     <div className="lg:col-span-2">{textarea}</div>
-                    {files}
+                    {REQUEST_UPLOADS_ENABLED ? files : null}
                 </div>
             ) : (
                 <div className="flex flex-col gap-4">
@@ -201,7 +205,7 @@ function DescribeFirst({notes, onNotes, images, rejected, onPick, onRemove, flow
                         {label}
                         {textarea}
                     </div>
-                    {files}
+                    {REQUEST_UPLOADS_ENABLED ? files : null}
                 </div>
             )}
             {rejected.length > 0 ? (

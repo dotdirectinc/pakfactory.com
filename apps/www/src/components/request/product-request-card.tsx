@@ -47,6 +47,7 @@ import type {
 } from '@/lib/request/request.storage';
 import {productHref} from '@/lib/www-routes';
 import {productMediaLayerClass} from '@/lib/ui/product-media-scale';
+import {REQUEST_UPLOADS_ENABLED} from '@/lib/rfq/uploads';
 
 const CustomizationBuilder = dynamic(
     () =>
@@ -630,7 +631,7 @@ export function ProductRequestCard({
                                         </Button>
                                     </div>
                                 ))}
-                                {room > 0 ? (
+                                {room > 0 && REQUEST_UPLOADS_ENABLED ? (
                                     <>
                                         <input
                                             ref={fileInputRef}
