@@ -119,6 +119,16 @@ export function BriefBuilder({
     // Discarding while the builder is still mounted would blank the form under
     // the user during the navigation, so hold it until the route unmounts us.
     const discardOnLeave = useRef(false);
+    // PLAT-259: record when the brief was opened (same key as the sectioned flow), so the review
+    // step's 3-second bot check counts from here, not from reaching Review.
+    useEffect(() => {
+        try {
+            const k = `pf_brief_opened:${draft.id}`;
+            if (!sessionStorage.getItem(k)) sessionStorage.setItem(k, String(Date.now()));
+        } catch {
+            /* storage blocked */
+        }
+    }, [draft.id]);
     useEffect(
         () => () => {
             if (discardOnLeave.current) discardDraft();

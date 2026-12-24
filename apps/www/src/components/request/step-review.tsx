@@ -30,6 +30,7 @@ import {MessageDialog} from '@/components/ui/message-dialog';
 import {formatDateTime} from '@pakfactory/utilities/date-time';
 import {useViewerTimeZone} from '@pakfactory/ui/components/local-time';
 import {submitRequest} from '@/lib/rfq/submit-request';
+import {HoneypotField} from '@/components/request/review-consent';
 
 type StepReviewProps = {
     draft: RequestDraft;
@@ -58,6 +59,8 @@ export function StepReview({
     serviceOptions = [],
 }: StepReviewProps) {
     const [error, setError] = useState('');
+    const [honeypot, setHoneypot] = useState('');
+    const openedAt = useRef(briefOpenedAt(draft.id));
     const [pending, startTransition] = useTransition();
     const [showSubmit, setShowSubmit] = useState(false);
     const [summaryOpen, setSummaryOpen] = useState(false);
@@ -199,6 +202,7 @@ export function StepReview({
                         draft.services,
                         serviceOptions,
                     ),
+                    botCheck: {honeypot, elapsedMs: Date.now() - openedAt.current},
                 });
                 if (!result.ok) {
                     setError(result.error);
@@ -234,6 +238,8 @@ export function StepReview({
             }}
             className="w-full bg-[#f2f2f2] px-6 pb-8 pt-16 sm:px-10 lg:pb-24 lg:pt-40"
         >
+            {/* PLAT-259: the same bot fields as the sectioned and intake flows (AC 3). */}
+            <HoneypotField value={honeypot} onChange={setHoneypot} />
             <div className="mx-auto w-full max-w-[820px]">
                 <div className="mb-8 text-center text-foreground">
                     <h2 className="text-[26px] font-semibold tracking-tight">
@@ -383,4 +389,14 @@ export function StepReview({
             />
         </section>
     );
+}
+
+/** When this brief was opened (same key as the sectioned and intake flows), for the bot check. */
+function briefOpenedAt(draftId: string): number {
+    try {
+        const v = Number(sessionStorage.getItem(`pf_brief_opened:${draftId}`));
+        return v > 0 ? v : Date.now();
+    } catch {
+        return Date.now();
+    }
 }

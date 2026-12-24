@@ -2,6 +2,7 @@ import {hasNeed, NEED_PACKAGING, NEED_SERVICE} from '@/lib/intake/needs';
 import {OTHER_SERVICE_ID} from '@/lib/request/service-label';
 import type {RequestDraft, RequestLine} from '@/lib/request/request.storage';
 import {hasShippingLocation} from '@/lib/request/shipping-address';
+import {REQUEST_UPLOADS_ENABLED} from '@/lib/rfq/uploads';
 
 import {isAddressFieldsValid} from '@/lib/request/schemas/address';
 import {
@@ -115,6 +116,8 @@ export function isStepIntake(draft: RequestDraft): boolean {
 
 /** At least one file finished uploading (a file still uploading or failed doesn't count). */
 export function hasUploadedFile(draft: RequestDraft): boolean {
+    // PLAT-259: with uploads off, a file restored from an earlier draft never stands in for the brief.
+    if (!REQUEST_UPLOADS_ENABLED) return false;
     return (draft.referenceImages ?? []).some((i) => Boolean(i.key) || i.status === 'uploaded');
 }
 
@@ -139,13 +142,15 @@ export function isContactReady(
     draft: RequestDraft,
     rules: RequestFormRules = {},
 ): boolean {
-    // Services-only: name/email/address are not gates — select a service enables Submit.
-    // Wire fills N/A for empty contact fields so the server contract still holds.
-    if (isServicesOnlyRequest(draft)) return true;
+    // A real email and a company name on every request, services-only included
+    // (2026-12-22, PLAT-259 AC 5: no N/A / na@pakfactory.com placeholders).
+    const reachable = isValidEmail(draft.contactEmail) && draft.contactCompany.trim().length > 0;
+    // Services-only: names and address are not gates; the wire fills N/A for empty names.
+    if (isServicesOnlyRequest(draft)) return reachable;
     return (
+        reachable &&
         draft.contactFirstName.trim().length > 0 &&
         draft.contactLastName.trim().length > 0 &&
-        isValidEmail(draft.contactEmail) &&
         (rules.companyAddressOptional === true || isCompanyOfficeReady(draft))
     );
 }

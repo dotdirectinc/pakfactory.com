@@ -34,8 +34,10 @@
  */
 
 /** Year-scoped, matching the quote side's `Q-2026-0891`. Minted by the backend at
- *  enqueue from a sequence — never by the client (ADR-0012 D4). */
-export const RFQ_REF_PATTERN = /^RFQ-\d{4}-\d{5}$/;
+ *  enqueue from a sequence — never by the client (ADR-0012 D4).
+ *  PLAT-259: the platform Request API mints `RQ-YYYY-#####` (five digits or more,
+ *  `business.next_request_reference()`); the old backend mints `RFQ-YYYY-#####`. */
+export const RFQ_REF_PATTERN = /^(?:RFQ-\d{4}-\d{5}|RQ-\d{4}-\d{5,})$/;
 
 /** Client-side input step. Shared so the picker and the server agree on the number,
  *  even though only the client enforces it (assumption 1). */

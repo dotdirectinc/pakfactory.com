@@ -20,13 +20,22 @@ export const contactEmailSchema = z
     .email('Add a valid email');
 
 /**
- * Sectioned / step intake Contact (names + email required; phone and website optional).
- * Yearly packaging budget lives on Project summary. A filled website must look like a host.
+ * Sectioned / step intake Contact (names, email and company name required; phone and website
+ * optional). Company name is required on every request since 2026-12-22 (PLAT-259 AC 5: the
+ * platform Request API refuses a request without one). Yearly packaging budget lives on Project
+ * summary. A filled website must look like a host.
  */
+export const contactCompanyNameSchema = z
+    .string()
+    .trim()
+    .min(1, 'Add your company name')
+    .max(200, 'Company name is too long (200 characters at most)');
+
 export const contactIntakeSchema = z.object({
     contactFirstName: z.string().trim().min(1, 'Add your first name'),
     contactLastName: z.string().trim().min(1, 'Add your last name'),
     contactEmail: contactEmailSchema,
+    contactCompany: contactCompanyNameSchema,
     contactPhone: z.string(),
     contactWebsite: optionalWebsiteSchema,
 });
@@ -69,11 +78,13 @@ export function contactIntakeFromDraft(draft: {
     contactEmail: string;
     contactPhone: string;
     contactWebsite?: string;
+    contactCompany?: string;
 }): ContactIntakeValues {
     return {
         contactFirstName: draft.contactFirstName,
         contactLastName: draft.contactLastName,
         contactEmail: draft.contactEmail,
+        contactCompany: draft.contactCompany ?? '',
         contactPhone: draft.contactPhone,
         contactWebsite: draft.contactWebsite ?? '',
     };
@@ -85,6 +96,7 @@ export function isContactIntakeValid(draft: {
     contactEmail: string;
     contactPhone: string;
     contactWebsite?: string;
+    contactCompany?: string;
 }): boolean {
     return contactIntakeSchema.safeParse(contactIntakeFromDraft(draft)).success;
 }

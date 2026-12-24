@@ -98,7 +98,7 @@ export async function submitAndConfirm(page: Page): Promise<string> {
     await expect(page.getByRole('heading', {level: 1, name: 'Quote request submitted'})).toBeVisible({
         timeout: 30_000,
     });
-    const ref = (await page.locator('body').textContent())?.match(/RFQ-[\d-]+/)?.[0];
+    const ref = (await page.locator('body').textContent())?.match(/R(?:F)?Q-\d{4}-\d+/)?.[0];
     expect(ref, 'confirmation shows an RFQ ref').toMatch(RFQ_REF_PATTERN);
     console.log(`submitted ${ref}`);
     return ref!;
