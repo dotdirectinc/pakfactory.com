@@ -1,7 +1,10 @@
 "use server";
 
+import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { safeNext } from "@pakfactory/supabase/session";
+import { clearSharedWorkspaceCookies } from "@/lib/auth/shared-session";
+import { workspaceOrigin } from "@/lib/auth/workspace-signin";
 import { customerApi, type CognitoTokens } from "@/lib/customer-api/client";
 import { clearSession, readSession, saveTokens } from "@/lib/customer-api/session";
 import { messageFor } from "./platform-messages";
@@ -147,5 +150,14 @@ export async function signOut(): Promise<void> {
     );
   }
   await clearSession();
+  await clearSharedWorkspaceCookies();
+  const origin = workspaceOrigin();
+  if (origin) {
+    const referer = (await headers()).get("referer");
+    const next = referer && /^https?:\/\//.test(referer) ? referer : "";
+    const signOut = new URL("/auth/sign-out", origin);
+    if (next) signOut.searchParams.set("next", next);
+    redirect(signOut.toString());
+  }
   redirect("/login");
 }

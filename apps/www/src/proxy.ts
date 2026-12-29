@@ -8,6 +8,7 @@ import {
   type RedirectRow,
 } from "@pakfactory/redirects";
 import { isWwwRedirect, redirectBase } from "@/lib/redirect-surfaces";
+import { workspaceHandoffUrl } from "@/lib/auth/workspace-signin";
 
 /**
  * CMS-redirect proxy for the www app (Next 16's renamed middleware — PROD-2157
@@ -189,7 +190,60 @@ export async function proxy(req: NextRequest): Promise<NextResponse> {
     );
   }
 
+  const handoff = workspaceHandoffRedirect(req);
+  if (handoff) return handoff;
+
+  const sharedRefresh = sharedWorkspaceRefreshRedirect(req);
+  if (sharedRefresh) return sharedRefresh;
+
   return withSession(req);
+}
+
+/**
+ * Leftover website /login and /account URLs bounce to the workspace (ADR-030).
+ * Unset `NEXT_PUBLIC_WORKSPACE_ORIGIN` leaves the website pages in place.
+ */
+function workspaceHandoffRedirect(req: NextRequest): NextResponse | null {
+  if (req.method !== "GET" && req.method !== "HEAD") return null;
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  if (!host) return null;
+  const proto = req.headers.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  const destination = workspaceHandoffUrl(
+    req.nextUrl.pathname,
+    req.nextUrl.search,
+    `${proto}://${host}`,
+  );
+  return destination ? NextResponse.redirect(destination) : null;
+}
+
+/**
+ * An expired shared workspace access cookie is renewed on the workspace host (ADR-030).
+ * The website never holds the refresh token. `/auth` is skipped so `/auth/me` and the
+ * website's own refresh route are not bounced. Unset `NEXT_PUBLIC_WORKSPACE_ORIGIN` is a no-op.
+ */
+function sharedWorkspaceRefreshRedirect(req: NextRequest): NextResponse | null {
+  const origin = process.env.NEXT_PUBLIC_WORKSPACE_ORIGIN?.trim().replace(/\/$/, "");
+  if (!origin) return null;
+  if (req.method !== "GET") return null;
+  if (req.nextUrl.pathname.startsWith("/auth")) return null;
+
+  const ownAccess = req.cookies.get("pfw_access")?.value;
+  const ownExpires = Number(req.cookies.get("pfw_expires_at")?.value) || 0;
+  if (ownAccess && ownExpires > Date.now() + 30_000) return null;
+
+  const access = req.cookies.get("pfws_access")?.value;
+  const expiresAt = Number(req.cookies.get("pfws_expires_at")?.value) || 0;
+  const flagged = req.cookies.get("pfws_signed_in")?.value === "1";
+  if (!access && !flagged) return null;
+  if (access && expiresAt > Date.now() + 30_000) return null;
+
+  const host = req.headers.get("x-forwarded-host") ?? req.headers.get("host");
+  if (!host) return null;
+  const proto = req.headers.get("x-forwarded-proto") ?? (host.startsWith("localhost") ? "http" : "https");
+  const next = `${proto}://${host}${req.nextUrl.pathname}${req.nextUrl.search}`;
+  const refresh = new URL("/auth/refresh", origin);
+  refresh.searchParams.set("next", next);
+  return NextResponse.redirect(refresh);
 }
 
 /**

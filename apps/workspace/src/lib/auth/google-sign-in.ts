@@ -18,6 +18,8 @@ const COOKIE = "pfws_google_signin";
 const LOGOUT_COOKIE = "pfws_cognito_logout";
 /** A failed Google sign-in's reason, carried across Cognito's logout (its logout_uri must be /login exactly). */
 export const GOOGLE_NOTICE_COOKIE = "pfws_google_notice";
+/** The return URL that belongs with `GOOGLE_NOTICE_COOKIE`. Cognito logout lands on `/login` exactly. */
+export const GOOGLE_RETURN_COOKIE = "pfws_google_return";
 const TEN_MINUTES = 10 * 60;
 const THIRTY_DAYS = 30 * 24 * 60 * 60;
 
@@ -94,6 +96,11 @@ export async function takeCognitoLogout(): Promise<string | null> {
 
 
 /** Carries a failed sign-in's reason across Cognito's logout to /login (read once by proxy.ts). */
-export async function noteGoogleFailure(reason: string): Promise<void> {
-  (await cookies()).set(GOOGLE_NOTICE_COOKIE, reason, { ...options, path: WORKSPACE_ROUTES.login, maxAge: 120 });
+export async function noteGoogleFailure(reason: string, next?: string): Promise<void> {
+  const store = await cookies();
+  const notice = { ...options, path: WORKSPACE_ROUTES.login, maxAge: 120 };
+  store.set(GOOGLE_NOTICE_COOKIE, reason, notice);
+  const safe = next ? safeNext(next, "") : "";
+  if (safe) store.set(GOOGLE_RETURN_COOKIE, safe, notice);
+  else store.delete({ name: GOOGLE_RETURN_COOKIE, path: WORKSPACE_ROUTES.login });
 }

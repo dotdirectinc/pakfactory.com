@@ -13,6 +13,7 @@ import {
 import {Label} from '@pakfactory/ui/components/label';
 import {cn} from '@pakfactory/ui/lib/utils';
 import {LoginDialog} from '@/components/login/login-dialog';
+import {goToWorkspaceSignIn} from '@/lib/auth/workspace-signin';
 import {AddressFormFields} from '@/components/request/address-form-fields';
 import {REQUEST_COPY} from '@/lib/copy/request';
 import {useRequest} from '@/lib/request/request-provider';
@@ -121,7 +122,9 @@ export function AddressPickerBlock({
                         type="button"
                         variant="link"
                         className="h-auto cursor-pointer px-0 text-xs font-medium text-muted-foreground underline underline-offset-4"
-                        onClick={() => setLoginOpen(true)}
+                        onClick={() => {
+                            if (!goToWorkspaceSignIn()) setLoginOpen(true);
+                        }}
                     >
                         {REQUEST_COPY.signIn}
                     </Button>

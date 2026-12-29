@@ -2,7 +2,7 @@
 
 import { redirect } from "next/navigation";
 import { ApiError, customerApi } from "@/lib/customer-api/client";
-import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";
+import { loginGoogleHref } from "@/lib/workspace/routes";
 import { prepareGoogleSignIn, saveGoogleSignIn } from "./google-sign-in";
 
 /**
@@ -19,7 +19,7 @@ export async function startGoogleSignInAction(form: FormData): Promise<void> {
     }));
   } catch (error) {
     if (!(error instanceof ApiError)) throw error;
-    redirect(`${WORKSPACE_ROUTES.login}?google=${encodeURIComponent(error.code)}`);
+    redirect(loginGoogleHref(error.code, pending.next));
   }
   await saveGoogleSignIn(pending, url);
   redirect(url);

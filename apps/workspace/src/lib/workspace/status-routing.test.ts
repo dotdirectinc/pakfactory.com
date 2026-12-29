@@ -54,3 +54,18 @@ test("an unsafe current path saves back to Home", () => {
   assert.equal(workspaceScreen("PROFILE_REQUIRED", "//evil.example").path, "/");
   assert.equal(workspaceScreen("PROFILE_REQUIRED", "/onboarding?next=/requests").path, "/");
 });
+
+test("an allowed website return URL is kept through set-up", () => {
+  const previous = process.env.WORKSPACE_ALLOWED_RETURN_HOSTS;
+  process.env.WORKSPACE_ALLOWED_RETURN_HOSTS = "dev.pakfactory.com";
+  try {
+    assert.equal(
+      workspaceScreen("PROFILE_REQUIRED", "https://dev.pakfactory.com/products/mailer-box").path,
+      "https://dev.pakfactory.com/products/mailer-box",
+    );
+    assert.equal(workspaceScreen("PROFILE_REQUIRED", "https://evil.example/").path, "/");
+  } finally {
+    if (previous === undefined) delete process.env.WORKSPACE_ALLOWED_RETURN_HOSTS;
+    else process.env.WORKSPACE_ALLOWED_RETURN_HOSTS = previous;
+  }
+});

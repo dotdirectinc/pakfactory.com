@@ -1,6 +1,6 @@
 import type {ReactNode} from 'react';
-import {accountIdentity, type AccountIdentity} from '@pakfactory/supabase/session';
-import {createClient} from '@pakfactory/supabase/server';
+import type {AccountIdentity} from '@pakfactory/supabase/session';
+import {identityFromMe, loadSignedInMe} from '@/lib/auth/shared-session';
 import {RequestViewerSync} from '@/lib/request/request-root';
 import './request.css';
 
@@ -17,15 +17,15 @@ import './request.css';
  * `RequestRoot` lives on the root layout; this layout only syncs the viewer
  * into that provider via {@link RequestViewerSync}.
  *
- * Failure is not fatal: an anonymous visitor and a Supabase blip both mean "no
+ * The viewer is the website session or the shared workspace cookie (ADR-030).
+ * Failure is not fatal: an anonymous visitor and an API blip both mean "no
  * prefill", and the form is fully usable either way.
  */
 export default async function RequestLayout({children}: {children: ReactNode}) {
     let viewer: AccountIdentity | null = null;
     try {
-        const supabase = await createClient();
-        const {data} = await supabase.auth.getUser();
-        viewer = data.user ? accountIdentity(data.user) : null;
+        const me = await loadSignedInMe();
+        viewer = me ? identityFromMe(me) : null;
     } catch {
         viewer = null;
     }

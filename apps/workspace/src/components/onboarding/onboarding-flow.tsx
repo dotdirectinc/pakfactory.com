@@ -41,6 +41,10 @@ export function OnboardingFlow({ email, askCompany, initialValues, next }: Onboa
     setServerError(null);
     startTransition(async () => {
       const result = await completeProfileAction(values, choice, next);
+      if (result?.redirectTo) {
+        window.location.assign(result.redirectTo);
+        return;
+      }
       if (result?.error) {
         setServerError(result.error);
       }

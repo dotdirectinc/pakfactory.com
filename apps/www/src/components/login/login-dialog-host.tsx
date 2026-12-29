@@ -3,6 +3,7 @@
 import {useEffect, useState} from 'react';
 
 import {LoginDialog} from '@/components/login/login-dialog';
+import {goToWorkspaceSignIn} from '@/lib/auth/workspace-signin';
 
 type LoginDialogRequest = {
     open: boolean;
@@ -26,6 +27,13 @@ export function openLoginDialog(options: {
     next?: string;
     onDismiss?: () => void;
 }): void {
+    const next = options.next
+        ? new URL(options.next, typeof window === 'undefined' ? 'http://localhost' : window.location.origin).href
+        : undefined;
+    if (goToWorkspaceSignIn(next)) {
+        options.onDismiss?.();
+        return;
+    }
     dialogState = {
         open: true,
         next: options.next,

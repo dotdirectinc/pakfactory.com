@@ -4,11 +4,12 @@ import { redirect } from "next/navigation";
 import { ACCOUNT_LINK_COPY } from "@/lib/copy/auth";
 import { customerApi, type CognitoTokens } from "@/lib/customer-api/client";
 import { pendingLinkFrom } from "@/lib/customer-api/errors";
-import { clearSession, readSession, saveTokens } from "@/lib/customer-api/session";
+import { saveTokens } from "@/lib/customer-api/session";
 import { emailHref, safeNext, WORKSPACE_ROUTES } from "@/lib/workspace/routes";
 import { beginAccountLink } from "./account-link";
-import { takeCognitoLogout } from "./google-sign-in";
 import { messageFor } from "./messages";
+import { destinationAfterSignIn, hrefAfterSignIn } from "./return-next";
+import { endWorkspaceSession } from "./sign-out";
 
 /**
  * Auth server actions on the platform Customer API (`/api/v1/customer/auth/*`, PLAT-133),
@@ -22,6 +23,12 @@ export interface ActionState {
   email?: string;
   /** A confirmation to show (resend). */
   notice?: string;
+  /**
+   * After a successful sign-in. The login form assigns this so the browser
+   * document-loads `/auth/continue` (or a workspace path) instead of treating
+   * a server-action `redirect()` as an in-app navigation.
+   */
+  redirectTo?: string;
 }
 
 type SignedIn = { status: "signed_in"; tokens: CognitoTokens };
@@ -98,7 +105,9 @@ export async function signIn(_prev: ActionState, form: FormData): Promise<Action
     return { error: message, email };
   }
   await saveTokens(tokens);
-  redirect(safeNext(String(form.get("next") ?? "")));
+  return {
+    redirectTo: hrefAfterSignIn(await destinationAfterSignIn(safeNext(String(form.get("next") ?? "")))),
+  };
 }
 
 export async function requestPasswordReset(_prev: ActionState, form: FormData): Promise<ActionState> {
@@ -130,16 +139,5 @@ export async function resetPassword(_prev: ActionState, form: FormData): Promise
 }
 
 export async function signOutAction(): Promise<void> {
-  const session = await readSession();
-  if (session?.refreshToken) {
-    // Revokes the refresh token and every token issued from it. Sign-out never fails for the buyer.
-    await customerApi("POST", "/customer/auth/sign-out", { body: { refreshToken: session.refreshToken } }).catch(
-      () => undefined,
-    );
-  }
-  // After a Google sign-in, also end Cognito's own session, so the next "Continue with Google"
-  // goes to Google instead of silently reusing it. Cognito then returns to /login.
-  const cognitoLogout = await takeCognitoLogout();
-  await clearSession();
-  redirect(cognitoLogout ?? WORKSPACE_ROUTES.login);
+  redirect(await endWorkspaceSession());
 }

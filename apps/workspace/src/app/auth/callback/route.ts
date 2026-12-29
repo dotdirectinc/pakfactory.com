@@ -2,11 +2,12 @@ import { NextResponse, type NextRequest } from "next/server";
 import { beginAccountLink } from "@/lib/auth/account-link";
 import { LINK_ACCOUNT_NOTICE } from "@/lib/auth/account-link-core";
 import { finishGoogleSignIn, noteGoogleFailure, rememberCognitoLogout } from "@/lib/auth/google-sign-in";
+import { destinationAfterSignIn } from "@/lib/auth/return-next";
 import { callbackFailure } from "@/lib/auth/google-sign-in-core";
 import { ApiError, customerApi, type CognitoTokens } from "@/lib/customer-api/client";
 import { pendingLinkFrom } from "@/lib/customer-api/errors";
 import { saveTokens } from "@/lib/customer-api/session";
-import { WORKSPACE_ROUTES } from "@/lib/workspace/routes";
+import { hrefAfterSignIn, loginGoogleHref, WORKSPACE_ROUTES } from "@/lib/workspace/routes";
 
 /**
  * Cognito returns here after Google (PLAT-132 / PLAT-133). Check `state`, then have Business
@@ -28,10 +29,10 @@ export async function GET(request: NextRequest) {
 
   const fail = async (reason: string) => {
     if (logout) {
-      await noteGoogleFailure(reason);
+      await noteGoogleFailure(reason, pending?.next);
       return NextResponse.redirect(logout);
     }
-    return NextResponse.redirect(new URL(`${WORKSPACE_ROUTES.login}?google=${encodeURIComponent(reason)}`, request.url));
+    return NextResponse.redirect(new URL(loginGoogleHref(reason, pending?.next), request.url));
   };
 
   // Cognito sends `error`, for example access_denied when the buyer cancels at Google.
@@ -64,5 +65,7 @@ export async function GET(request: NextRequest) {
     return fail(LINK_ACCOUNT_NOTICE);
   }
   await rememberCognitoLogout(logout);
-  return NextResponse.redirect(new URL(pending.next, request.url));
+  return NextResponse.redirect(
+    new URL(hrefAfterSignIn(await destinationAfterSignIn(pending.next)), request.url),
+  );
 }

@@ -3,8 +3,20 @@ import {CheckCircle2} from 'lucide-react';
 import {Button} from '@pakfactory/ui/components/button';
 import {cn} from '@pakfactory/ui/lib/utils';
 import {PageDielineSection} from '@pakfactory/ui/components/page-dieline-section';
+import {workspaceHref, workspaceSignUpHref} from '@/lib/auth/workspace-signin';
 import {REQUEST_COPY} from '@/lib/copy/request';
 import {WWW_ROUTES} from '@/lib/www-routes';
+
+function ConfirmationLink({
+    href,
+    children,
+}: {
+    href: string;
+    children: React.ReactNode;
+}) {
+    if (href.startsWith('/')) return <Link href={href}>{children}</Link>;
+    return <a href={href}>{children}</a>;
+}
 
 /**
  * R30 (Website PRD, Unreleased · POC): confirmation page after submit. Replaces the
@@ -69,11 +81,15 @@ export function RequestConfirmation({
                 <div className={cn('mt-10 flex flex-wrap items-center gap-3', document ? 'justify-start' : 'justify-center')}>
                     {signedIn ? (
                         <Button asChild size="xl">
-                            <Link href={WWW_ROUTES.accountRequests}>Track it in My requests</Link>
+                            <ConfirmationLink href={workspaceHref('/requests', WWW_ROUTES.accountRequests)}>
+                                Track it in My requests
+                            </ConfirmationLink>
                         </Button>
                     ) : (
                         <Button asChild size="xl">
-                            <Link href={WWW_ROUTES.signUp}>Create your account</Link>
+                            <ConfirmationLink href={workspaceSignUpHref(WWW_ROUTES.signUp)}>
+                                Create your account
+                            </ConfirmationLink>
                         </Button>
                     )}
                     <Button asChild size="xl" variant="outline">

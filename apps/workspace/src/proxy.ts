@@ -2,7 +2,7 @@ import { NextResponse, type NextRequest } from "next/server";
 import { LINK_ACCOUNT_NOTICE } from "@/lib/auth/account-link-core";
 import { noticeCode } from "@/lib/auth/google-sign-in-core";
 import { REQUEST_ID_HEADER, newRequestId } from "@/lib/observability/request-id";
-import { refreshHref } from "@/lib/workspace/routes";
+import { refreshHref, safeNext } from "@/lib/workspace/routes";
 
 /** Pages a signed-out visitor may open. */
 const PUBLIC_PATHS = ["/login", "/sign-up", "/verify", "/link-account", "/forgot-password", "/reset-password"];
@@ -24,6 +24,7 @@ const PUBLIC_PATHS = ["/login", "/sign-up", "/verify", "/link-account", "/forgot
  */
 /** Set by /auth/callback when a Google sign-in fails and Cognito's logout sends the buyer to /login. */
 const GOOGLE_NOTICE = "pfws_google_notice";
+const GOOGLE_RETURN = "pfws_google_return";
 
 export function proxy(request: NextRequest) {
   const requestId = newRequestId();
@@ -47,8 +48,12 @@ function route(request: NextRequest, requestId: string): NextResponse {
     const login = new URL("/login", request.url);
     const code = noticeCode(notice);
     if (code) login.searchParams.set("google", code);
+    const rawNext = request.nextUrl.searchParams.get("next") ?? request.cookies.get(GOOGLE_RETURN)?.value;
+    const next = rawNext ? safeNext(rawNext, "") : "";
+    if (next) login.searchParams.set("next", next);
     const response = NextResponse.redirect(code === LINK_ACCOUNT_NOTICE ? new URL("/link-account", request.url) : login);
     response.cookies.delete({ name: GOOGLE_NOTICE, path: "/login" });
+    response.cookies.delete({ name: GOOGLE_RETURN, path: "/login" });
     return response;
   }
   const isPublic = PUBLIC_PATHS.some((path) => pathname === path || pathname.startsWith(`${path}/`));

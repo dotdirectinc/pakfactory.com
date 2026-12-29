@@ -10,6 +10,7 @@ import {SiteSearchDialog} from '@/components/search/site-search-dialog';
 import {SiteSearchProvider} from '@/components/search/site-search-provider';
 import {SiteSearchTrigger} from '@/components/search/site-search-trigger';
 import {useNavAccount} from '@/lib/auth/use-nav-account';
+import {useWorkspaceSignInHref} from '@/lib/auth/use-workspace-signin-href';
 import {useRequest} from '@/lib/request/request-provider';
 import {WWW_ROUTES} from '@/lib/www-routes';
 
@@ -103,13 +104,14 @@ export function SiteNavRequestSlot({
 }: SiteNavRequestSlotProps) {
     const {lines} = useRequest();
     const session = useNavAccount();
+    const signInHref = useWorkspaceSignInHref(signIn.href);
     useHoistSiteNavOffset();
 
     const account =
         session.status === 'signed-in' ? (
             <AccountMenu {...session.account} size="sm" />
         ) : session.status === 'pending' ? (
-            <PendingAccountSlot signIn={signIn} />
+            <PendingAccountSlot signIn={{...signIn, href: signInHref}} />
         ) : undefined;
 
     return (
@@ -120,7 +122,7 @@ export function SiteNavRequestSlot({
                 items={navItems}
                 desktopNav={<MegaMenu items={navItems} />}
                 cta={cta}
-                signIn={session.status === 'signed-in' ? accountLink : signIn}
+                signIn={session.status === 'signed-in' ? accountLink : {...signIn, href: signInHref}}
                 account={account}
                 request={{
                     href: WWW_ROUTES.request,

@@ -32,7 +32,14 @@ export function LoginPanel({
       <LoginForm
         copy={LOGIN_COPY}
         next={next}
-        onSubmit={(form) => signIn({}, form)}
+        onSubmit={async (form) => {
+          const result = await signIn({}, form);
+          if (result.redirectTo) {
+            window.location.assign(result.redirectTo);
+            return;
+          }
+          return result;
+        }}
         googleSlot={<GoogleSignInButton label={LOGIN_COPY.continueWithGoogle} next={next} />}
         hrefs={{
           forgotPassword: WORKSPACE_ROUTES.forgotPassword,

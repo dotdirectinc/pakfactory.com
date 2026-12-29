@@ -2,16 +2,17 @@
 
 import {useState} from 'react';
 import {LoginDialog} from '@/components/login/login-dialog';
+import {goToWorkspaceSignIn} from '@/lib/auth/workspace-signin';
 import {REQUEST_COPY} from '@/lib/copy/request';
 import {useRequest} from '@/lib/request/request-provider';
 import {Avatar, AvatarFallback} from '@pakfactory/ui/components/avatar';
 import {cn} from '@pakfactory/ui/lib/utils';
 
 /**
- * "Sign in" on the step intake (owner Nov 2, WEB-J1 sign-in proposal): opens the login
- * dialog in place, so the request stays as it is.
- * Once signed in, the top bar shows the buyer's avatar and name instead. After signing in, Contact
- * drops out and the intake moves on by itself.
+ * "Sign in" on the step intake (owner Nov 2, WEB-J1 sign-in proposal).
+ * Hands off to the workspace (ADR-030). When the workspace origin is unset, the
+ * website login dialog stays so local request drafts are not lost.
+ * Once signed in, the top bar shows the buyer's avatar and name instead.
  */
 export function IntakeSignIn({variant}: {variant: 'contact' | 'topbar'}) {
     const {viewer} = useRequest();
@@ -32,6 +33,7 @@ export function IntakeSignIn({variant}: {variant: 'contact' | 'topbar'}) {
     }
 
     function signIn() {
+        if (goToWorkspaceSignIn()) return;
         setOpen(true);
     }
 
