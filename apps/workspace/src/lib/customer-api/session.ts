@@ -4,14 +4,11 @@ import type { CognitoTokens } from "./client";
 import {
   ACCESS,
   EXPIRES,
-  HOST_COOKIE_NAMES,
   REFRESH,
-  SESSION_COOKIE_NAMES,
   SIGNED_IN_FLAG,
   USERNAME,
-  clearCookieOptions,
+  clearSessionCookies,
   hostCookieOptions,
-  sessionCookieBase,
   sharedCookieOptions,
   signedInFlagOptions,
 } from "./cookie-options";
@@ -60,17 +57,5 @@ export async function saveTokens(tokens: CognitoTokens): Promise<void> {
 }
 
 export async function clearSession(): Promise<void> {
-  const store = await cookies();
-  const base = sessionCookieBase();
-  for (const name of SESSION_COOKIE_NAMES) {
-    store.set(name, "", {
-      ...clearCookieOptions(name),
-      ...base,
-      httpOnly: name !== SIGNED_IN_FLAG,
-    });
-  }
-  // A previous host-only access cookie (before the parent domain was set) must not linger.
-  for (const name of [ACCESS, EXPIRES, SIGNED_IN_FLAG, ...HOST_COOKIE_NAMES]) {
-    store.delete(name);
-  }
+  clearSessionCookies(await cookies());
 }

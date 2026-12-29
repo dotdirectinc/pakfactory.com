@@ -68,3 +68,21 @@ export function clearCookieOptions(
   const domain = shared ? cookieDomain(env) : undefined;
   return { path: "/", maxAge: 0, ...(domain ? { domain } : {}) };
 }
+
+/** The cookie writes `clearSession` needs; anything with Next's `cookies().set` shape. */
+export interface CookieWriter {
+  set(name: string, value: string, options: Record<string, unknown>): unknown;
+}
+
+/**
+ * Expires every session cookie, one write per name. Next's cookie store keeps a single
+ * Set-Cookie per name, so a later host-only `delete(name)` would replace the parent-domain
+ * expiry and leave the shared `pfws_*` cookies alive on `WORKSPACE_COOKIE_DOMAIN` (sign-out bug,
+ * 2026-12-29). Never follow these writes with a `delete` of the same name.
+ */
+export function clearSessionCookies(store: CookieWriter, env: CookieEnv = process.env): void {
+  const base = sessionCookieBase(env);
+  for (const name of SESSION_COOKIE_NAMES) {
+    store.set(name, "", { ...base, ...clearCookieOptions(name, env), httpOnly: name !== SIGNED_IN_FLAG });
+  }
+}
