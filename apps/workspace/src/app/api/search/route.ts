@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { listRequests } from "@/lib/api/requests";
+import { ApiError } from "@/lib/customer-api/errors";
 import { hasLiveSession } from "@/lib/auth/session";
 import { runWorkspaceSearch } from "@/lib/search/run-search";
 import { isWorkspaceSearchScope } from "@/lib/search/types";
@@ -38,7 +39,11 @@ export async function POST(request: Request) {
     return NextResponse.json({ error: "invalid_scope" }, { status: 400 });
   }
 
-  const requests = await listRequests();
+  // Search still answers with pages when the Requests API fails (PLAT-127); the client logs the call.
+  const requests = await listRequests().catch((error: unknown) => {
+    if (error instanceof ApiError) return [];
+    throw error;
+  });
   const result = runWorkspaceSearch({ query, scope: scopeRaw, requests });
 
   return NextResponse.json(result);
