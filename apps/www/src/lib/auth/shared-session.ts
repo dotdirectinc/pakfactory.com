@@ -2,17 +2,11 @@ import "server-only";
 import { cookies } from "next/headers";
 import { customerApi, type CustomerMe } from "@/lib/customer-api/client";
 import { readSession } from "@/lib/customer-api/session";
-
-/** Workspace cookies the website can read on the parent domain (ADR-030). */
-export const WORKSPACE_ACCESS = "pfws_access";
-export const WORKSPACE_EXPIRES = "pfws_expires_at";
-export const WORKSPACE_SIGNED_IN_FLAG = "pfws_signed_in";
-const SHARED = [WORKSPACE_ACCESS, WORKSPACE_EXPIRES, WORKSPACE_SIGNED_IN_FLAG] as const;
-
-function cookieDomain(env: NodeJS.ProcessEnv = process.env): string | undefined {
-  const value = env.WORKSPACE_COOKIE_DOMAIN?.trim();
-  return value || undefined;
-}
+import {
+  clearSharedWorkspaceCookieWrites,
+  WORKSPACE_ACCESS,
+  WORKSPACE_EXPIRES,
+} from "@/lib/auth/shared-cookie-clear";
 
 /**
  * A live Customer access token: the website's own live session first, then the shared
@@ -41,20 +35,7 @@ export async function loadSignedInMe(): Promise<CustomerMe | null> {
 
 /** Clears the parent-domain workspace cookies the website can see. Refresh stays on the workspace host. */
 export async function clearSharedWorkspaceCookies(): Promise<void> {
-  const store = await cookies();
-  const domain = cookieDomain();
-  const secure = process.env.NODE_ENV === "production";
-  for (const name of SHARED) {
-    store.set(name, "", {
-      path: "/",
-      maxAge: 0,
-      sameSite: "lax",
-      secure,
-      httpOnly: name !== WORKSPACE_SIGNED_IN_FLAG,
-      ...(domain ? { domain } : {}),
-    });
-    store.delete(name);
-  }
+  clearSharedWorkspaceCookieWrites(await cookies());
 }
 
 export function identityFromMe(me: CustomerMe): {
