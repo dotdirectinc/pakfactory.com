@@ -1,7 +1,6 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { redirect } from "next/navigation";
 import type { CompanyChoice, CompanyMatch } from "@/lib/account/types";
 import { setNoCompanyPreference } from "@/lib/api/account";
 import { findCompanyMatch, requestToCreateCompany, requestToJoinCompany } from "@/lib/api/company";
@@ -12,6 +11,7 @@ import {
   profileSetupSchema,
   type ProfileSetupValues,
 } from "@/lib/onboarding/schema";
+import { hrefAfterSignIn, takeWebsiteReturn } from "@/lib/auth/return-next";
 import { safeNext } from "@/lib/workspace/routes";
 
 /** The terms version the buyer accepts with their profile (PLAT-134 `termsVersion`). */
@@ -19,6 +19,8 @@ const TERMS_VERSION = "2026-12";
 
 export interface ProfileSetupState {
   error?: string;
+  /** After a successful save. The client assigns this so a website return is a document navigation. */
+  redirectTo?: string;
 }
 
 /** The company step after the form: a company at the buyer's email domain, or null to create one. */
@@ -61,5 +63,5 @@ export async function completeProfileAction(
   }
   // The layout that shows this form also wraps Home: without this the browser keeps the cached form.
   revalidatePath("/", "layout");
-  redirect(safeNext(path));
+  return { redirectTo: hrefAfterSignIn((await takeWebsiteReturn()) ?? safeNext(path)) };
 }

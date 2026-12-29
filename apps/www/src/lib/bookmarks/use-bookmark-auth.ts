@@ -1,6 +1,7 @@
 'use client';
 
 import {useNavAccount} from '@/lib/auth/use-nav-account';
+import {workspaceLoginHref, workspaceOrigin} from '@/lib/auth/workspace-signin';
 import {WWW_ROUTES} from '@/lib/www-routes';
 
 /**
@@ -20,9 +21,24 @@ export function useBookmarkAuth(): {
     return {
         canBookmark,
         pending,
-        loginHref: (returnPath: string) =>
-            `${WWW_ROUTES.login}?next=${encodeURIComponent(returnPath || '/')}`,
-        signUpHref: (returnPath: string) =>
-            `${WWW_ROUTES.signUp}?next=${encodeURIComponent(returnPath || '/')}`,
+        loginHref: (returnPath: string) => {
+            const path = returnPath || '/';
+            const absolute =
+                typeof window === 'undefined'
+                    ? path
+                    : new URL(path, window.location.origin).href;
+            return workspaceLoginHref(absolute, `${WWW_ROUTES.login}?next=${encodeURIComponent(path)}`);
+        },
+        signUpHref: (returnPath: string) => {
+            const path = returnPath || '/';
+            const fallback = `${WWW_ROUTES.signUp}?next=${encodeURIComponent(path)}`;
+            const origin = workspaceOrigin();
+            if (!origin) return fallback;
+            const absolute =
+                typeof window === 'undefined'
+                    ? path
+                    : new URL(path, window.location.origin).href;
+            return `${origin}/sign-up?next=${encodeURIComponent(absolute)}`;
+        },
     };
 }

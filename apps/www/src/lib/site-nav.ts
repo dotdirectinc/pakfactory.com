@@ -13,6 +13,7 @@ import type {
 import {resolveWwwNavHref} from '@/lib/resolve-www-nav-href';
 import {sanityImageBaseUrl} from '@/lib/sanity/image';
 import {isWwwNavLinkVisible} from '@/lib/www-nav-link-visibility';
+import {workspaceAccountHref} from '@/lib/auth/workspace-signin';
 import {WWW_ROUTES} from '@/lib/www-routes';
 
 export type WwwSiteNavModel = {
@@ -270,7 +271,7 @@ export function buildSiteNavProps(options?: {
     signIn: authenticated
       ? {
           label: 'Account',
-          href: WWW_ROUTES.account,
+          href: workspaceAccountHref(WWW_ROUTES.account),
         }
       : {
           label: 'Sign in',

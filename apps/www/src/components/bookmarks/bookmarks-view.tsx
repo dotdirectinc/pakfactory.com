@@ -209,12 +209,12 @@ export function BookmarksView() {
                 >
                     <div className="flex flex-wrap items-center justify-center gap-2">
                         <Button asChild>
-                            <Link href={loginHref(pathname)}>Sign in</Link>
+                            <AuthHandoffLink href={loginHref(pathname)}>Sign in</AuthHandoffLink>
                         </Button>
                         <Button asChild variant="outline">
-                            <Link href={signUpHref(pathname)}>
+                            <AuthHandoffLink href={signUpHref(pathname)}>
                                 Create an account
-                            </Link>
+                            </AuthHandoffLink>
                         </Button>
                     </div>
                 </PageHeadingSection>
@@ -302,4 +302,15 @@ export function BookmarksView() {
             />
         </div>
     );
+}
+
+function AuthHandoffLink({
+    href,
+    children,
+}: {
+    href: string;
+    children: React.ReactNode;
+}) {
+    if (href.startsWith('/')) return <Link href={href}>{children}</Link>;
+    return <a href={href}>{children}</a>;
 }

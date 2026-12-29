@@ -12,11 +12,11 @@ import {
     DropdownMenu,
     DropdownMenuContent,
     DropdownMenuItem,
-    DropdownMenuLabel,
     DropdownMenuSeparator,
     DropdownMenuTrigger,
 } from '@pakfactory/ui/components/dropdown-menu';
 import {signOut} from '@/lib/auth/actions';
+import {workspaceAccountHref, workspaceHref} from '@/lib/auth/workspace-signin';
 import {ACCOUNT_COPY} from '@/lib/copy/account';
 import {WWW_ROUTES} from '@/lib/www-routes';
 
@@ -36,22 +36,8 @@ type AccountMenuLayout = {
     size?: 'default' | 'sm';
 };
 
-const NAV_ITEMS = [
-    {
-        href: WWW_ROUTES.accountRequests,
-        label: ACCOUNT_COPY.requestsTitle,
-    },
-    {
-        href: WWW_ROUTES.bookmarks,
-        label: ACCOUNT_COPY.bookmarksTitle,
-    },
-    {
-        href: WWW_ROUTES.accountProfile,
-        label: ACCOUNT_COPY.profileTitle,
-    },
-] as const;
-
 function isNavActive(pathname: string, href: string): boolean {
+    if (!href.startsWith('/')) return false;
     if (href === WWW_ROUTES.accountRequests) {
         return (
             pathname === href ||
@@ -81,6 +67,21 @@ export function AccountMenu({
 }: AccountMenuProps & AccountMenuLayout) {
     const pathname = usePathname();
     const initials = initialsOf(displayName || email);
+    const homeHref = workspaceAccountHref(WWW_ROUTES.account);
+    const navItems = [
+        {
+            href: workspaceHref('/requests', WWW_ROUTES.accountRequests),
+            label: ACCOUNT_COPY.requestsTitle,
+        },
+        {
+            href: WWW_ROUTES.bookmarks,
+            label: ACCOUNT_COPY.bookmarksTitle,
+        },
+        {
+            href: workspaceHref('/settings/profile', WWW_ROUTES.accountProfile),
+            label: ACCOUNT_COPY.profileTitle,
+        },
+    ];
 
     return (
         <DropdownMenu>
@@ -104,26 +105,35 @@ export function AccountMenu({
                 </Avatar>
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="min-w-48">
-                <DropdownMenuLabel className="font-normal">
-                    <span className="block truncate text-sm font-medium">
-                        {displayName}
-                    </span>
-                    <span className="block truncate text-xs text-muted-foreground">
-                        {email}
-                    </span>
-                </DropdownMenuLabel>
+                <DropdownMenuItem asChild className="font-normal">
+                    <a href={homeHref} className="flex flex-col items-start gap-0">
+                        <span className="block truncate text-sm font-medium">
+                            {displayName}
+                        </span>
+                        <span className="block truncate text-xs text-muted-foreground">
+                            {email}
+                        </span>
+                    </a>
+                </DropdownMenuItem>
                 <DropdownMenuSeparator />
-                {NAV_ITEMS.map((item) => {
+                {navItems.map((item) => {
                     const active = isNavActive(pathname, item.href);
+                    const className = cn(active && 'font-medium');
                     return (
                         <DropdownMenuItem key={item.href} asChild>
-                            <Link
-                                href={item.href}
-                                className={cn(active && 'font-medium')}
-                                aria-current={active ? 'page' : undefined}
-                            >
-                                {item.label}
-                            </Link>
+                            {item.href.startsWith('/') ? (
+                                <Link
+                                    href={item.href}
+                                    className={className}
+                                    aria-current={active ? 'page' : undefined}
+                                >
+                                    {item.label}
+                                </Link>
+                            ) : (
+                                <a href={item.href} className={className}>
+                                    {item.label}
+                                </a>
+                            )}
                         </DropdownMenuItem>
                     );
                 })}

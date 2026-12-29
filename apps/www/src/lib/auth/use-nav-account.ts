@@ -9,7 +9,7 @@ import {hasAuthCookie} from '@/lib/auth/nav-session-flag';
  *
  * `workspace` branch: the session is the platform's (Cognito tokens in HttpOnly cookies),
  * so the browser asks `/auth/me` for the display name instead of reading a Supabase
- * session. Visitors without the `pfw_signed_in` flag skip the request entirely.
+ * session. Visitors without the `pfw_signed_in` or `pfws_signed_in` flag skip the request.
  *
  * Display only. Account pages authorize on the server against `/customer/me`.
  */

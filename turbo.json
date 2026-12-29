@@ -131,7 +131,11 @@
         "NEXT_PUBLIC_ALGOLIA_API_KEY",
         "SITE_SEARCH_HOURLY_BUDGET",
         "SITE_SEARCH_PER_IP_PER_MINUTE",
-        "SITE_SEARCH_INSTANCE_PER_MINUTE"
+        "SITE_SEARCH_INSTANCE_PER_MINUTE",
+        "NEXT_PUBLIC_WORKSPACE_ORIGIN",
+        "WORKSPACE_COOKIE_DOMAIN",
+        "CUSTOMER_API_BASE_URL",
+        "CUSTOMER_SERVER_SECRET"
       ]
     },
     "@pakfactory/blog#build": {
@@ -199,7 +203,9 @@
       ],
       "env": [
         "VERCEL_ENV",
-        "WORKSPACE_INDEXABLE"
+        "WORKSPACE_INDEXABLE",
+        "WORKSPACE_COOKIE_DOMAIN",
+        "WORKSPACE_ALLOWED_RETURN_HOSTS"
       ]
     },
     "lint": {},

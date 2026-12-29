@@ -64,6 +64,17 @@ test("a Google failure notice becomes ?google=<code> once, and the cookie is del
   assert.equal(cleared?.path, "/login");
 });
 
+test("a Google failure notice restores next from the return cookie", () => {
+  const response = proxy(
+    request("/login", { pfws_google_notice: "http_403", pfws_google_return: "/products" }),
+  );
+  const location = new URL(response.headers.get("location") ?? "");
+  assert.equal(location.searchParams.get("google"), "http_403");
+  assert.equal(location.searchParams.get("next"), "/products");
+  assert.equal(response.cookies.get("pfws_google_return")?.value, "");
+  assert.equal(response.cookies.get("pfws_google_return")?.path, "/login");
+});
+
 test("the link-account notice goes on to /link-account once, and the cookie is deleted", () => {
   const response = proxy(request("/login", { pfws_google_notice: "link_account" }));
   const location = new URL(response.headers.get("location") ?? "");
