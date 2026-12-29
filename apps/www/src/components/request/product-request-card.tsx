@@ -577,6 +577,7 @@ export function ProductRequestCard({
                                 }
                             />
                         </div>
+                        {REQUEST_UPLOADS_ENABLED ? (
                         <div className="flex flex-col gap-2">
                             <Label className="text-sm font-medium">
                                 {REQUEST_COPY.addImagesLabel}
@@ -671,6 +672,7 @@ export function ProductRequestCard({
                                 </ul>
                             ) : null}
                         </div>
+                        ) : null}
                     </div>
                     <DialogFooter>
                         <Button type="button" onClick={saveDetails}>

@@ -286,9 +286,7 @@ export function StepYourInformation({
                                     <FormItem>
                                         <FormLabel className="text-xs font-medium">
                                             {REQUEST_COPY.company}
-                                            <span className="ml-1 font-normal text-muted-foreground">
-                                                {REQUEST_COPY.optional}
-                                            </span>
+                                            <span className="ml-0.5 text-amber-600">*</span>
                                         </FormLabel>
                                         <FormControl>
                                             <Input

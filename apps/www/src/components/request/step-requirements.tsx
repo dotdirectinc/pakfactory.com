@@ -229,7 +229,7 @@ export function StepRequirements({
                                 bare ? null : <span className="ml-0.5 text-amber-600">*</span>
                             )}
                         </Label>
-                        {bare ? null : (
+                        {bare || !REQUEST_UPLOADS_ENABLED ? null : (
                         <button
                             type="button"
                             className="shrink-0 text-xs font-medium text-muted-foreground underline underline-offset-4 hover:text-foreground"
