@@ -42,13 +42,12 @@ export const contactIntakeSchema = z.object({
 
 export type ContactIntakeValues = z.infer<typeof contactIntakeSchema>;
 
-/** Brief Builder Your information: names + email; optional phone / company / industry (no website). */
+/** Brief Builder Your information: names, email and company (PLAT-259 AC 5); optional phone / industry (no website). */
 export const contactBriefBuilderSchema = contactIntakeSchema
     .omit({
         contactWebsite: true,
     })
     .extend({
-        contactCompany: z.string().optional(),
         contactIndustry: z.string().optional(),
     });
 

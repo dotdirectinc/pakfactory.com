@@ -154,6 +154,7 @@ export function ContentsField({
                             onChange={(event) => onNotesChange(event.target.value)}
                         />
                     </div>
+                    {REQUEST_UPLOADS_ENABLED ? (
                     <div className="flex flex-col gap-1">
                         <Label className="text-xs font-medium">
                             {PRODUCT_DETAIL_COPY.addImagesLabel}
@@ -244,6 +245,7 @@ export function ContentsField({
                             </ul>
                         ) : null}
                     </div>
+                    ) : null}
                 </TabsContent>
             </Tabs>
         </div>
