@@ -92,6 +92,14 @@ export function RequestDetailView({ request }: RequestDetailViewProps) {
                         : REQUESTS_COPY.notSet}
                     </dd>
                   </div>
+                  {line.contents ? (
+                    <div className="sm:col-span-2">
+                      <dt className="text-xs text-muted-foreground">
+                        {REQUESTS_COPY.fieldContents}
+                      </dt>
+                      <dd className="text-foreground">{line.contents}</dd>
+                    </div>
+                  ) : null}
                   {line.notes ? (
                     <div className="sm:col-span-2">
                       <dt className="text-xs text-muted-foreground">
@@ -116,8 +124,26 @@ export function RequestDetailView({ request }: RequestDetailViewProps) {
                 <dt className="text-xs text-muted-foreground">
                   {REQUESTS_COPY.fieldContactEmail}
                 </dt>
-                <dd className="text-foreground">{request.contactEmail}</dd>
+                <dd className="text-foreground">
+                  {request.contactEmail || REQUESTS_COPY.notSet}
+                </dd>
               </div>
+              {request.contactName ? (
+                <div>
+                  <dt className="text-xs text-muted-foreground">
+                    {REQUESTS_COPY.fieldContactName}
+                  </dt>
+                  <dd className="text-foreground">{request.contactName}</dd>
+                </div>
+              ) : null}
+              {request.quantity ? (
+                <div>
+                  <dt className="text-xs text-muted-foreground">
+                    {REQUESTS_COPY.fieldQuantity}
+                  </dt>
+                  <dd className="text-foreground tabular-nums">{request.quantity}</dd>
+                </div>
+              ) : null}
               <div>
                 <dt className="text-xs text-muted-foreground">
                   {REQUESTS_COPY.fieldContents}
@@ -134,6 +160,14 @@ export function RequestDetailView({ request }: RequestDetailViewProps) {
                   {request.timeline || REQUESTS_COPY.notSet}
                 </dd>
               </div>
+              {request.notes ? (
+                <div>
+                  <dt className="text-xs text-muted-foreground">
+                    {REQUESTS_COPY.fieldRequestNotes}
+                  </dt>
+                  <dd className="whitespace-pre-line text-foreground">{request.notes}</dd>
+                </div>
+              ) : null}
             </dl>
           </div>
 
@@ -143,13 +177,22 @@ export function RequestDetailView({ request }: RequestDetailViewProps) {
                 {REQUESTS_COPY.shipToHeading}
               </h2>
               <p className="text-muted-foreground">
-                {request.shipTo.line1}
-                {request.shipTo.line2 ? `, ${request.shipTo.line2}` : ""}
-                <br />
-                {request.shipTo.city}, {request.shipTo.region}{" "}
-                {request.shipTo.postalCode}
-                <br />
-                {request.shipTo.country}
+                {[
+                  [request.shipTo.line1, request.shipTo.line2].filter(Boolean).join(", "),
+                  [
+                    request.shipTo.city,
+                    [request.shipTo.region, request.shipTo.postalCode].filter(Boolean).join(" "),
+                  ]
+                    .filter(Boolean)
+                    .join(", "),
+                  request.shipTo.country,
+                ]
+                  .filter(Boolean)
+                  .map((part, index) => (
+                    <span key={index} className="block">
+                      {part}
+                    </span>
+                  ))}
               </p>
             </div>
           ) : null}
